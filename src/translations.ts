@@ -73,12 +73,13 @@ export const TRANSLATIONS = {
 
     // Tracker UI
     trackTitle: "Track Application Status",
-    trackSearchPlaceholder: "Enter ID (e.g. IND-DL-83921-INC)...",
+    trackSearchPlaceholder: "Enter ID or Mobile (e.g. IND-DL-83921-INC or 98765-43210)...",
     trackSearchBtn: "Search",
     activeTracks: "Active Tracks",
     registerNew: "Register New",
     registerFormTitle: "Quick Application Registration",
     applicantNameLabel: "Applicant Name",
+    mobileNumberLabel: "Registered Mobile Number",
     serviceTypeLabel: "Service Type",
     stateRegionLabel: "State / UT",
     cancelBtn: "Cancel",
@@ -176,12 +177,13 @@ export const TRANSLATIONS = {
 
     // Tracker UI
     trackTitle: "आवेदन की स्थिति ट्रैक करें",
-    trackSearchPlaceholder: "आईडी दर्ज करें (जैसे IND-DL-83921-INC)...",
+    trackSearchPlaceholder: "आईडी या मोबाइल दर्ज करें (जैसे IND-DL-83921-INC या 98765-43210)...",
     trackSearchBtn: "खोजें",
     activeTracks: "सक्रिय ट्रैक",
     registerNew: "नया पंजीकृत करें",
     registerFormTitle: "त्वरित आवेदन पंजीकरण",
     applicantNameLabel: "आवेदक का नाम",
+    mobileNumberLabel: "पंजीकृत मोबाइल नंबर",
     serviceTypeLabel: "सेवा का प्रकार",
     stateRegionLabel: "राज्य / केंद्र शासित प्रदेश",
     cancelBtn: "रद्द करें",

@@ -28,6 +28,7 @@ export interface TrackerRecord {
   applicationNumber: string;
   serviceName: string;
   applicantName: string;
+  mobileNumber?: string;
   state: string;
   submissionDate: string;
   status: "Submitted" | "Under Review" | "Verification" | "Approved" | "Dispatched" | "Rejected";
@@ -49,6 +50,7 @@ export const INITIAL_TRACKING_RECORDS: TrackerRecord[] = [
     applicationNumber: "IND-DL-83921-INC",
     serviceName: "Income Certificate",
     applicantName: "Rajesh Kumar",
+    mobileNumber: "+91 98765-43210",
     state: "Delhi",
     submissionDate: "2026-07-01",
     status: "Approved",
@@ -64,6 +66,7 @@ export const INITIAL_TRACKING_RECORDS: TrackerRecord[] = [
     applicationNumber: "IND-UP-49204-BRT",
     serviceName: "Birth Certificate",
     applicantName: "Sunita Devi (Mother)",
+    mobileNumber: "+91 91234-56789",
     state: "Uttar Pradesh",
     submissionDate: "2026-07-10",
     status: "Verification",
@@ -79,6 +82,7 @@ export const INITIAL_TRACKING_RECORDS: TrackerRecord[] = [
     applicationNumber: "IND-MH-10294-SCH",
     serviceName: "National Scholarship",
     applicantName: "Amit Patel",
+    mobileNumber: "+91 88888-77777",
     state: "Maharashtra",
     submissionDate: "2026-07-15",
     status: "Under Review",

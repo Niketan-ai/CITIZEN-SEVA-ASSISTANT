@@ -108,8 +108,47 @@ export default function TrackerSection({ onNotify, language = "en" }: TrackerSec
   // Registration Form State
   const [isRegisterOpen, setIsRegisterOpen] = useState(false);
   const [newApplicant, setNewApplicant] = useState("");
+  const [newPhone, setNewPhone] = useState("");
+  const [phoneError, setPhoneError] = useState("");
   const [newService, setNewService] = useState("Income Certificate");
   const [newState, setNewState] = useState("Delhi");
+
+  const formatIndianPhoneNumber = (value: string): string => {
+    // Remove non-digit characters
+    const digits = value.replace(/\D/g, "");
+    
+    // If the number starts with 91, extract the last 10 digits
+    let mainDigits = digits;
+    if (digits.startsWith("91") && digits.length > 10) {
+      mainDigits = digits.slice(2);
+    }
+    
+    // Restrict to max 10 digits
+    mainDigits = mainDigits.slice(0, 10);
+    
+    if (mainDigits.length === 0) {
+      return "";
+    }
+    
+    if (mainDigits.length <= 5) {
+      return `+91 ${mainDigits}`;
+    }
+    
+    return `+91 ${mainDigits.slice(0, 5)}-${mainDigits.slice(5)}`;
+  };
+
+  const handlePhoneChange = (val: string) => {
+    const formatted = formatIndianPhoneNumber(val);
+    setNewPhone(formatted);
+    
+    const digits = formatted.replace(/\D/g, "");
+    const coreDigits = digits.startsWith("91") ? digits.slice(2) : digits;
+    if (coreDigits.length > 0 && coreDigits.length < 10) {
+      setPhoneError(language === "hi" ? "कृपया 10 अंकों का मान्य मोबाइल नंबर दर्ज करें।" : "Please enter a valid 10-digit mobile number.");
+    } else {
+      setPhoneError("");
+    }
+  };
   
   // Local Storage and Activity History Record State
   const [activityLogs, setActivityLogs] = useState<SavedHistoryRecord[]>([]);
@@ -178,7 +217,14 @@ export default function TrackerSection({ onNotify, language = "en" }: TrackerSec
   const handleRegisterTracker = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newApplicant.trim()) {
-      onNotify("Please enter applicant name.", "warning");
+      onNotify(language === "hi" ? "कृपया आवेदक का नाम दर्ज करें।" : "Please enter applicant name.", "warning");
+      return;
+    }
+
+    const cleanPhoneDigits = newPhone.replace(/\D/g, "");
+    const corePhoneDigits = cleanPhoneDigits.startsWith("91") ? cleanPhoneDigits.slice(2) : cleanPhoneDigits;
+    if (!newPhone || corePhoneDigits.length !== 10) {
+      onNotify(language === "hi" ? "कृपया 10 अंकों का मान्य मोबाइल नंबर दर्ज करें।" : "Please enter a valid 10-digit mobile number.", "warning");
       return;
     }
 
@@ -196,6 +242,7 @@ export default function TrackerSection({ onNotify, language = "en" }: TrackerSec
       applicationNumber: trackingNum,
       serviceName: newService,
       applicantName: newApplicant,
+      mobileNumber: newPhone,
       state: newState,
       submissionDate: new Date().toISOString().split("T")[0],
       status: "Submitted",
@@ -212,6 +259,7 @@ export default function TrackerSection({ onNotify, language = "en" }: TrackerSec
     saveTracks(updated);
     setActiveRecord(newRecord);
     setNewApplicant("");
+    setNewPhone("");
     setIsRegisterOpen(false);
 
     // Add activity log
@@ -296,18 +344,36 @@ export default function TrackerSection({ onNotify, language = "en" }: TrackerSec
   };
 
   const handleSearch = () => {
-    if (!searchId.trim()) {
-      onNotify("Please enter a valid tracking reference number.", "warning");
+    const term = searchId.trim();
+    if (!term) {
+      onNotify(language === "hi" ? "कृपया संदर्भ संख्या या मोबाइल नंबर दर्ज करें।" : "Please enter a valid tracking reference or mobile number.", "warning");
       return;
     }
-    const found = trackingRecords.find(
-      r => r.applicationNumber.toLowerCase().includes(searchId.trim().toLowerCase())
-    );
+    
+    // Clean search digits to easily compare numbers
+    const cleanSearchDigits = term.replace(/\D/g, "");
+    
+    const found = trackingRecords.find(r => {
+      const matchesId = r.applicationNumber.toLowerCase().includes(term.toLowerCase());
+      const matchesPhone = r.mobileNumber && cleanSearchDigits.length >= 4 && r.mobileNumber.replace(/\D/g, "").includes(cleanSearchDigits);
+      return matchesId || matchesPhone;
+    });
+
     if (found) {
       setActiveRecord(found);
-      onNotify(`Found matching record for ${found.applicantName}`, "success");
+      onNotify(
+        language === "hi" 
+          ? `${found.applicantName} के लिए मिलान रिकॉर्ड मिला` 
+          : `Found matching record for ${found.applicantName}`, 
+        "success"
+      );
     } else {
-      onNotify("No tracking ID matched. You can register a new one below!", "warning");
+      onNotify(
+        language === "hi"
+          ? "कोई मिलान रिकॉर्ड नहीं मिला। आप नीचे एक नया पंजीकृत कर सकते हैं!"
+          : "No matching reference or mobile number found. You can register a new one below!", 
+        "warning"
+      );
     }
   };
 
@@ -389,6 +455,22 @@ export default function TrackerSection({ onNotify, language = "en" }: TrackerSec
                     className="w-full p-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg focus:outline-hidden focus:ring-1 focus:ring-emerald-500 text-slate-800 dark:text-slate-100"
                   />
                 </div>
+
+                <div>
+                  <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">{t.mobileNumberLabel}</label>
+                  <input
+                    id="new-applicant-phone-input"
+                    type="tel"
+                    required
+                    placeholder={language === "hi" ? "उदा. +91 98765-43210" : "e.g. +91 98765-43210"}
+                    value={newPhone}
+                    onChange={(e) => handlePhoneChange(e.target.value)}
+                    className="w-full p-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg focus:outline-hidden focus:ring-1 focus:ring-emerald-500 text-slate-800 dark:text-slate-100"
+                  />
+                  {phoneError && (
+                    <p className="text-red-500 text-[10px] mt-1 font-medium">{phoneError}</p>
+                  )}
+                </div>
                 
                 <div className="grid grid-cols-2 gap-2">
                   <div>
@@ -465,13 +547,18 @@ export default function TrackerSection({ onNotify, language = "en" }: TrackerSec
                   <div className="min-w-0">
                     <p className="font-bold text-xs text-slate-800 dark:text-slate-200 truncate">{getLocalizedServiceName(rec.serviceName)}</p>
                     <p className="text-[10px] text-slate-400 font-mono tracking-wider">{rec.applicationNumber}</p>
-                    <div className="flex items-center gap-1.5 mt-1">
-                      <span className="text-[9px] bg-slate-200/60 dark:bg-slate-800 px-1.5 py-0.5 rounded text-slate-600 dark:text-slate-300">
+                    <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 mt-1 text-[9px]">
+                      <span className="bg-slate-200/60 dark:bg-slate-800 px-1.5 py-0.5 rounded text-slate-600 dark:text-slate-300">
                         {getLocalizedStateName(rec.state)}
                       </span>
-                      <span className="text-[9px] font-bold text-slate-500">
+                      <span className="font-bold text-slate-500">
                         {language === "hi" ? `द्वारा ${rec.applicantName}` : `By ${rec.applicantName}`}
                       </span>
+                      {rec.mobileNumber && (
+                        <span className="text-slate-400 font-mono">
+                          • {rec.mobileNumber}
+                        </span>
+                      )}
                     </div>
                   </div>
 
@@ -601,7 +688,7 @@ export default function TrackerSection({ onNotify, language = "en" }: TrackerSec
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 pt-6 border-t border-slate-700/50 mt-4 text-xs">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-6 border-t border-slate-700/50 mt-4 text-xs">
                   <div>
                     <span className="text-slate-400 block">{t.applicantNameLabel}</span>
                     <span className="font-bold text-slate-200">{activeRecord.applicantName}</span>
@@ -613,6 +700,10 @@ export default function TrackerSection({ onNotify, language = "en" }: TrackerSec
                   <div>
                     <span className="text-slate-400 block">{language === "hi" ? "जमा करने की तिथि" : "Submission Date"}</span>
                     <span className="font-bold text-slate-200">{activeRecord.submissionDate}</span>
+                  </div>
+                  <div>
+                    <span className="text-slate-400 block">{t.mobileNumberLabel}</span>
+                    <span className="font-bold text-slate-200">{activeRecord.mobileNumber || "N/A"}</span>
                   </div>
                 </div>
               </div>

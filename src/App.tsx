@@ -21,6 +21,10 @@ export default function App() {
       if (savedTheme === "dark" || savedTheme === "light") {
         return savedTheme;
       }
+      // Detect system preference
+      if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) {
+        return "dark";
+      }
     }
     return "light";
   });
