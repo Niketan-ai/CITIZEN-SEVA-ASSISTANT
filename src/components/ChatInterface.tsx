@@ -1,0 +1,569 @@
+import React, { useState, useRef, useEffect } from "react";
+import { ChatMessage, PRESET_PROMPTS } from "../types";
+import { TRANSLATIONS } from "../translations";
+import { Send, Sparkles, Languages, AlertCircle, RefreshCw, Landmark, CheckCircle, Info, Volume2, VolumeX, Mic, MicOff, Share2, Copy, Check } from "lucide-react";
+
+interface ChatInterfaceProps {
+  initialPrompt?: string | null;
+  onClearPrompt?: () => void;
+  language?: "en" | "hi";
+  onNotify?: (text: string, type: "success" | "info" | "warning") => void;
+}
+
+export default function ChatInterface({ initialPrompt, onClearPrompt, language = "en", onNotify }: ChatInterfaceProps) {
+  const t = TRANSLATIONS[language];
+  const [messages, setMessages] = useState<ChatMessage[]>([
+    {
+      id: "welcome",
+      sender: "bot",
+      text: "Namaste! 🙏 Welcome to Citizen Seva AI, your dedicated assistant for Indian e-governance services. \n\nI can help you understand requirements, steps, and document needs for various national services like **Income Certificates**, **Birth & Death Certificates**, **Caste Certificates**, **Ration Cards**, **Ayushman Bharat**, **PM Kisan**, and more.\n\n*Feel free to ask me questions in English or Hindi!*",
+      timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+    }
+  ]);
+
+  // Translate welcome message when language toggles
+  useEffect(() => {
+    setMessages((prev) =>
+      prev.map((m) => {
+        if (m.id === "welcome") {
+          return {
+            ...m,
+            text: t.chatWelcomeMessage
+          };
+        }
+        return m;
+      })
+    );
+  }, [language]);
+  const [inputText, setInputText] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [micError, setMicError] = useState<string | null>(null);
+  const [copiedMsgId, setCopiedMsgId] = useState<string | null>(null);
+
+  // Voice Speech states
+  const [speakingMsgId, setSpeakingMsgId] = useState<string | null>(null);
+  const [isListening, setIsListening] = useState(false);
+  const recognitionRef = useRef<any>(null);
+
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  // Auto scroll to bottom when new messages arrive
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages, isLoading]);
+
+  // Handle initial prompt from ServiceExplorer
+  useEffect(() => {
+    if (initialPrompt) {
+      handleSendMessage(initialPrompt);
+      if (onClearPrompt) onClearPrompt();
+    }
+  }, [initialPrompt]);
+
+  // Clean up Speech on unmount
+  useEffect(() => {
+    return () => {
+      if (window.speechSynthesis) {
+        window.speechSynthesis.cancel();
+      }
+    };
+  }, []);
+
+  const handleSendMessage = async (textToSend: string) => {
+    const trimmed = textToSend.trim();
+    if (!trimmed) return;
+
+    // Add user message
+    const userMsg: ChatMessage = {
+      id: `user-${Date.now()}`,
+      sender: "user",
+      text: trimmed,
+      timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+    };
+
+    setMessages((prev) => [...prev, userMsg]);
+    setInputText("");
+    setIsLoading(true);
+    setErrorMsg(null);
+
+    try {
+      const response = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          message: trimmed,
+          history: messages.slice(-10) // Send last 10 messages for context
+        })
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || "Failed to communicate with the server.");
+      }
+
+      const data = await response.json();
+      const botMsg: ChatMessage = {
+        id: `bot-${Date.now()}`,
+        sender: "bot",
+        text: data.text || "I could not find verified information. Please visit the official government website or contact the concerned department.",
+        timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+      };
+
+      setMessages((prev) => [...prev, botMsg]);
+    } catch (err: any) {
+      console.error(err);
+      setErrorMsg(err.message || "Something went wrong. Please check your API key / secrets and try again.");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // Text to Speech
+  const handleToggleSpeak = (msgId: string, textToSpeak: string) => {
+    if (!window.speechSynthesis) {
+      alert("Text-to-speech is not supported in your browser.");
+      return;
+    }
+
+    if (speakingMsgId === msgId) {
+      window.speechSynthesis.cancel();
+      setSpeakingMsgId(null);
+      return;
+    }
+
+    window.speechSynthesis.cancel(); // Stop any ongoing speech first
+
+    // Clean markdown bold symbols or bullets for smoother pronunciation
+    const cleanText = textToSpeak
+      .replace(/\*\*/g, "")
+      .replace(/\*/g, "")
+      .replace(/-\s/g, "")
+      .replace(/🙏/g, "Namaste");
+
+    const utterance = new SpeechSynthesisUtterance(cleanText);
+
+    // Auto-detect Hindi vs English voice if possible
+    const isHindi = /[\u0900-\u097F]/.test(textToSpeak);
+    utterance.lang = isHindi ? "hi-IN" : "en-IN";
+
+    utterance.onend = () => {
+      setSpeakingMsgId(null);
+    };
+
+    utterance.onerror = () => {
+      setSpeakingMsgId(null);
+    };
+
+    setSpeakingMsgId(msgId);
+    window.speechSynthesis.speak(utterance);
+  };
+
+  // Device Sharing & Clipboard fallback
+  const handleShare = async (msgId: string, textToShare: string) => {
+    // Format text beautifully for sharing (removing markdown bold/italics symbols)
+    const cleanText = textToShare
+      .replace(/\*\*/g, "")
+      .replace(/\*/g, "")
+      .trim();
+
+    const shareData = {
+      title: "Citizen Seva AI - Service Information",
+      text: cleanText,
+      url: window.location.href
+    };
+
+    if (navigator.share) {
+      try {
+        await navigator.share(shareData);
+        if (onNotify) {
+          onNotify(t.chatShareSuccessToast, "success");
+        }
+      } catch (err: any) {
+        if (err.name !== "AbortError") {
+          fallbackCopyToClipboard(msgId, cleanText);
+        }
+      }
+    } else {
+      fallbackCopyToClipboard(msgId, cleanText);
+    }
+  };
+
+  const fallbackCopyToClipboard = (msgId: string, text: string) => {
+    navigator.clipboard.writeText(text).then(
+      () => {
+        setCopiedMsgId(msgId);
+        if (onNotify) {
+          onNotify(t.chatShareCopiedToast, "success");
+        }
+        setTimeout(() => {
+          setCopiedMsgId(null);
+        }, 2000);
+      },
+      (err) => {
+        console.error("Failed to copy text: ", err);
+      }
+    );
+  };
+
+  // Speech to Text (Microphone Input)
+  const handleToggleListening = () => {
+    const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      alert("Speech recognition is not supported in this browser. Please use Google Chrome or Microsoft Edge.");
+      return;
+    }
+
+    setMicError(null);
+
+    if (isListening) {
+      if (recognitionRef.current) {
+        recognitionRef.current.stop();
+      }
+      setIsListening(false);
+      return;
+    }
+
+    const recognition = new SpeechRecognition();
+    recognition.continuous = false;
+    recognition.interimResults = false;
+    
+    // Auto detect language preference, English/Hindi mixed
+    recognition.lang = language === "hi" ? "hi-IN" : "en-IN"; 
+
+    recognition.onstart = () => {
+      setIsListening(true);
+    };
+
+    recognition.onresult = (event: any) => {
+      const speechToTextResult = event.results[0][0].transcript;
+      setInputText(speechToTextResult);
+      setIsListening(false);
+    };
+
+    recognition.onerror = (event: any) => {
+      console.error("Speech Recognition Error:", event.error);
+      if (event.error === "not-allowed") {
+        setMicError("Microphone access was denied or is blocked by iframe constraints. Please click the icon in your address bar to allow microphone access, or open the application in a new tab.");
+      } else {
+        setMicError(`Speech Recognition Error: ${event.error}`);
+      }
+      setIsListening(false);
+    };
+
+    recognition.onend = () => {
+      setIsListening(false);
+    };
+
+    recognitionRef.current = recognition;
+    recognition.start();
+  };
+
+  const handleFormSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    handleSendMessage(inputText);
+  };
+
+  const handleResetChat = () => {
+    if (window.speechSynthesis) {
+      window.speechSynthesis.cancel();
+    }
+    setSpeakingMsgId(null);
+    setMicError(null);
+    setMessages([
+      {
+        id: "welcome",
+        sender: "bot",
+        text: "Namaste! 🙏 Welcome to Citizen Seva AI, your dedicated assistant for Indian e-governance services. \n\nI can help you understand requirements, steps, and document needs for various national services like **Income Certificates**, **Birth & Death Certificates**, **Caste Certificates**, **Ration Cards**, **Ayushman Bharat**, **PM Kisan**, and more.\n\n*Feel free to ask me questions in English or Hindi!*",
+        timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+      }
+    ]);
+    setErrorMsg(null);
+  };
+
+  // Helper to format/parse simple markdown elements (bold, lists, reminders)
+  const renderMessageContent = (text: string) => {
+    const lines = text.split("\n");
+    return lines.map((line, idx) => {
+      let trimmed = line.trim();
+
+      // Check for bullet points
+      if (trimmed.startsWith("- ") || trimmed.startsWith("* ")) {
+        const content = trimmed.substring(2);
+        return (
+          <div key={idx} className="flex items-start gap-2 my-1 pl-4">
+            <span className="text-emerald-500 font-bold shrink-0">•</span>
+            <span className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">{parseBoldText(content)}</span>
+          </div>
+        );
+      }
+
+      // Check for numbered lists
+      const numberedRegex = /^(\d+)\.\s(.*)/;
+      const match = trimmed.match(numberedRegex);
+      if (match) {
+        const num = match[1];
+        const content = match[2];
+        return (
+          <div key={idx} className="flex items-start gap-2.5 my-1.5 pl-4">
+            <span className="text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 rounded-full w-5 h-5 flex items-center justify-center shrink-0">{num}</span>
+            <span className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">{parseBoldText(content)}</span>
+          </div>
+        );
+      }
+
+      // Check for Header sections (like Service Name, Purpose, Required Documents)
+      if (trimmed.startsWith("###") || trimmed.startsWith("##") || trimmed.toUpperCase() === "SERVICE NAME" || trimmed.toUpperCase() === "PURPOSE" || trimmed.toUpperCase() === "REQUIRED DOCUMENTS" || trimmed.toUpperCase() === "APPLICATION STEPS" || trimmed.toUpperCase() === "OFFICIAL PORTAL") {
+        const headerText = trimmed.replace(/^##+\s*/, "");
+        return (
+          <h4 key={idx} className="text-sm font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wide mt-4 mb-2 first:mt-1 flex items-center gap-1.5">
+            <span className="w-1 h-3 bg-saffron-orange rounded-full bg-amber-500"></span>
+            {headerText}
+          </h4>
+        );
+      }
+
+      // State warning/reminder block
+      if (trimmed.toLowerCase().includes("vary by state") || trimmed.toLowerCase().includes("राज्य के अनुसार भिन्न")) {
+        return (
+          <div key={idx} className="bg-amber-50 dark:bg-amber-950/20 border border-amber-200/60 dark:border-amber-900/40 rounded-lg p-3 my-3 text-xs text-amber-900 dark:text-amber-400 flex gap-2.5">
+            <Info className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
+            <p className="leading-relaxed font-medium">{parseBoldText(trimmed)}</p>
+          </div>
+        );
+      }
+
+      // Default paragraph
+      if (trimmed === "") {
+        return <div key={idx} className="h-2"></div>;
+      }
+
+      return (
+        <p key={idx} className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed my-1">
+          {parseBoldText(line)}
+        </p>
+      );
+    });
+  };
+
+  // Replace double asterisks with bold tags
+  const parseBoldText = (text: string) => {
+    const parts = text.split(/\*\*(.*?)\*\*/g);
+    return parts.map((part, i) => {
+      if (i % 2 === 1) {
+        return <strong key={i} className="font-semibold text-slate-950 dark:text-white">{part}</strong>;
+      }
+      // Check for simple italic
+      const italicParts = part.split(/\*(.*?)\*/g);
+      return italicParts.map((ipart, j) => {
+        if (j % 2 === 1) {
+          return <em key={j} className="italic text-slate-600 dark:text-slate-400">{ipart}</em>;
+        }
+        return ipart;
+      });
+    });
+  };
+
+  return (
+    <div id="seva-chat-container" className="bg-white dark:bg-slate-900 rounded-xl border border-slate-100 dark:border-slate-800/80 shadow-xs flex flex-col h-[600px] overflow-hidden">
+      {/* Header bar */}
+      <div className="bg-slate-50 dark:bg-slate-950 px-4 py-3 border-b border-slate-100 dark:border-slate-800/60 flex items-center justify-between">
+        <div className="flex items-center gap-2.5">
+          <div className="relative">
+            <div className="h-8 w-8 rounded-full bg-linear-to-tr from-emerald-600 to-teal-500 flex items-center justify-center text-white font-bold text-sm shadow-xs">
+              CS
+            </div>
+            <div className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-emerald-500 rounded-full border-2 border-white dark:border-slate-900"></div>
+          </div>
+          <div>
+            <h4 className="text-xs font-bold text-slate-800 dark:text-slate-100 flex items-center gap-1">
+              {t.chatHeaderTitle} <Sparkles className="w-3 h-3 text-amber-500" />
+            </h4>
+            <p className="text-[10px] text-emerald-600 dark:text-emerald-400 font-medium flex items-center gap-1">
+              <Languages className="w-3 h-3" /> {t.chatHeaderSubtitle}
+            </p>
+          </div>
+        </div>
+
+        <button
+          id="reset-chat-btn"
+          onClick={handleResetChat}
+          className="p-1.5 hover:bg-slate-200/70 dark:hover:bg-slate-800 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 rounded-lg transition-all text-xs flex items-center gap-1 cursor-pointer font-medium"
+          title={t.chatResetBtn}
+        >
+          <RefreshCw className="w-3.5 h-3.5" /> {t.chatResetBtn}
+        </button>
+      </div>
+
+      {/* Messages area */}
+      <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-slate-50/50 dark:bg-slate-950/20">
+        {messages.map((msg) => {
+          const isBot = msg.sender === "bot";
+          const isSpeaking = speakingMsgId === msg.id;
+          return (
+            <div
+              key={msg.id}
+              className={`flex gap-3 max-w-[85%] ${isBot ? "mr-auto" : "ml-auto flex-row-reverse"}`}
+            >
+              {isBot && (
+                <div className="h-7 w-7 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-xs font-bold text-slate-700 dark:text-slate-300 shrink-0 select-none">
+                  🇮🇳
+                </div>
+              )}
+              <div className="flex flex-col space-y-0.5 max-w-full">
+                <div
+                  className={`p-3.5 rounded-2xl ${
+                    isBot
+                      ? "bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800/60 text-slate-800 dark:text-slate-100 shadow-2xs rounded-tl-xs"
+                      : "bg-emerald-600 text-white rounded-tr-xs"
+                  }`}
+                >
+                  {isBot ? (
+                    <div className="space-y-1">{renderMessageContent(msg.text)}</div>
+                  ) : (
+                    <p className="text-sm leading-relaxed whitespace-pre-wrap">{msg.text}</p>
+                  )}
+                </div>
+                
+                {/* Timestamp and Voice reader action */}
+                <div className={`flex items-center gap-3 px-1.5 mt-0.5 ${isBot ? "justify-between" : "justify-end"}`}>
+                  <span className="text-[9px] text-slate-400 font-mono">
+                    {msg.timestamp}
+                  </span>
+                  {isBot && (
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => handleToggleSpeak(msg.id, msg.text)}
+                        className={`p-1 rounded-full transition-colors cursor-pointer ${
+                          isSpeaking
+                            ? "bg-red-50 dark:bg-red-950/50 text-red-600 dark:text-red-400"
+                            : "text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-600 dark:hover:text-slate-200"
+                        }`}
+                        title={isSpeaking ? "Stop Speaking (Mute)" : "Speak text aloud"}
+                      >
+                        {isSpeaking ? <VolumeX className="w-3.5 h-3.5 animate-pulse" /> : <Volume2 className="w-3.5 h-3.5" />}
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => handleShare(msg.id, msg.text)}
+                        className="p-1 rounded-full transition-colors cursor-pointer text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-600 dark:hover:text-slate-200"
+                        title={t.chatShareBtnTitle}
+                      >
+                        {copiedMsgId === msg.id ? (
+                          <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                        ) : (
+                          <Share2 className="w-3.5 h-3.5" />
+                        )}
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          );
+        })}
+
+        {isLoading && (
+          <div className="flex gap-3 mr-auto max-w-[80%]">
+            <div className="h-7 w-7 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-xs font-bold text-slate-700 dark:text-slate-300 shrink-0">
+              🇮🇳
+            </div>
+            <div className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800/60 p-4 rounded-2xl rounded-tl-xs shadow-2xs flex items-center gap-2">
+              <div className="flex space-x-1.5">
+                <div className="w-2 h-2 bg-emerald-600 rounded-full animate-bounce" style={{ animationDelay: "0ms" }}></div>
+                <div className="w-2 h-2 bg-emerald-600 rounded-full animate-bounce" style={{ animationDelay: "150ms" }}></div>
+                <div className="w-2 h-2 bg-emerald-600 rounded-full animate-bounce" style={{ animationDelay: "300ms" }}></div>
+              </div>
+              <span className="text-xs text-slate-400 dark:text-slate-500 font-medium ml-1">Consulting government guidelines...</span>
+            </div>
+          </div>
+        )}
+
+        {errorMsg && (
+          <div className="bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-900/40 text-red-800 dark:text-red-200 p-3.5 rounded-lg flex gap-2.5 text-xs">
+            <AlertCircle className="w-4 h-4 text-red-500 shrink-0 mt-0.5" />
+            <div>
+              <p className="font-semibold">Verification Error</p>
+              <p className="mt-0.5 text-red-700 dark:text-red-300">{errorMsg}</p>
+              <p className="mt-1 text-[10px] text-red-500">Please make sure the GEMINI_API_KEY is configured in your Secrets panel.</p>
+            </div>
+          </div>
+        )}
+        <div ref={messagesEndRef} />
+      </div>
+
+      {/* Microphone permission or constraint warning */}
+      {micError && (
+        <div className="mx-4 my-2 bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/40 text-amber-800 dark:text-amber-200 p-3 rounded-lg flex items-start gap-2.5 text-xs relative shrink-0">
+          <AlertCircle className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
+          <div className="pr-6">
+            <p className="font-semibold">Microphone Permission Notice</p>
+            <p className="mt-0.5 text-amber-700 dark:text-amber-300 leading-relaxed">{micError}</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setMicError(null)}
+            className="absolute top-2 right-2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 font-bold px-1.5 py-0.5 rounded hover:bg-slate-100 dark:hover:bg-slate-800"
+          >
+            &times;
+          </button>
+        </div>
+      )}
+
+      {/* Suggestion prompt chips */}
+      <div className="px-4 py-2 bg-slate-50 dark:bg-slate-950 border-t border-slate-100 dark:border-slate-800/60 overflow-x-auto flex gap-2 scrollbar-none shrink-0">
+        {PRESET_PROMPTS.map((prompt, i) => (
+          <button
+            id={`preset-prompt-${i}`}
+            key={i}
+            onClick={() => handleSendMessage(prompt.text)}
+            className="shrink-0 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 px-3 py-1.5 rounded-full text-xs text-slate-600 dark:text-slate-300 hover:text-slate-800 dark:hover:text-slate-100 transition-all shadow-2xs font-medium cursor-pointer flex items-center gap-1"
+          >
+            {prompt.lang === "hi" ? "📙 " : "📘 "} {prompt.text}
+          </button>
+        ))}
+      </div>
+
+      {/* Input bar */}
+      <form onSubmit={handleFormSubmit} className="p-3 border-t border-slate-100 dark:border-slate-800/80 flex gap-2 bg-white dark:bg-slate-900 shrink-0">
+        <div className="relative flex-1">
+          <input
+            id="chat-message-input"
+            type="text"
+            value={inputText}
+            onChange={(e) => setInputText(e.target.value)}
+            placeholder={isListening ? t.chatInputListening : t.chatInputPlaceholder}
+            disabled={isLoading}
+            className={`w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 rounded-xl pl-4 pr-10 py-2.5 text-sm focus:outline-hidden focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 text-slate-800 dark:text-slate-100 placeholder:text-slate-400 transition-all ${
+              isListening ? "ring-2 ring-emerald-500/30 border-emerald-500 dark:border-emerald-400/40 bg-emerald-50/20 dark:bg-emerald-950/20" : ""
+            }`}
+          />
+          <button
+            id="mic-btn"
+            type="button"
+            onClick={handleToggleListening}
+            className={`absolute right-3 top-2.5 p-1 rounded-full transition-all cursor-pointer ${
+              isListening
+                ? "bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-400"
+                : "text-slate-400 hover:bg-slate-200/50 dark:hover:bg-slate-800 hover:text-slate-600 dark:hover:text-slate-200"
+            }`}
+            title={isListening ? t.chatMicTitleStop : t.chatMicTitleStart}
+          >
+            {isListening ? <MicOff className="w-4 h-4 text-emerald-600" /> : <Mic className="w-4 h-4" />}
+          </button>
+        </div>
+        <button
+          id="send-message-btn"
+          type="submit"
+          disabled={!inputText.trim() || isLoading}
+          className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-200 disabled:text-slate-400 dark:disabled:bg-slate-800 text-white rounded-xl transition-all font-semibold text-xs flex items-center gap-1 shadow-xs cursor-pointer shrink-0"
+        >
+          <span>{language === "hi" ? "भेजें" : "Send"}</span>
+          <Send className="w-3.5 h-3.5" />
+        </button>
+      </form>
+    </div>
+  );
+}

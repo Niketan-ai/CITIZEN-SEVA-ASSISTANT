@@ -1,0 +1,8 @@
+{
+  "name": "Citizen Seva Assistant",
+  "description": "An AI-powered assistant for Indian citizens to navigate and understand government e-governance services with ease.",
+  "requestFramePermissions": [
+    "microphone"
+  ],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
