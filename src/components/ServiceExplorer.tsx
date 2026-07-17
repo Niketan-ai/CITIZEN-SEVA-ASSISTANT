@@ -115,14 +115,14 @@ export default function ServiceExplorer({ onSelectService, language = "en" }: Se
         {/* Search and Filters */}
         <div className="bg-white dark:bg-slate-900 rounded-xl p-4 shadow-xs border border-slate-100 dark:border-slate-800/80 space-y-3">
           <div className="relative">
-            <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+            <Search className="absolute left-3.5 top-3.5 h-4 w-4 text-slate-400" />
             <input
               id="search-services-input"
               type="text"
               placeholder={t.searchPlaceholder}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-9 pr-4 py-2 text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all text-slate-800 dark:text-slate-100 placeholder:text-slate-400"
+              className="w-full pl-10 pr-4 py-3 text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all text-slate-800 dark:text-slate-100 placeholder:text-slate-400 h-11"
             />
           </div>
 
@@ -133,7 +133,7 @@ export default function ServiceExplorer({ onSelectService, language = "en" }: Se
                 id={`cat-btn-${cat.id}`}
                 key={cat.id}
                 onClick={() => setSelectedCategory(cat.id as any)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer ${
+                className={`px-3 py-2.5 rounded-lg text-xs font-medium transition-all cursor-pointer min-h-[40px] flex items-center justify-center ${
                   selectedCategory === cat.id
                     ? "bg-emerald-600 text-white shadow-xs"
                     : "bg-slate-50 dark:bg-slate-950 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-100 dark:border-slate-800"
@@ -211,13 +211,13 @@ export default function ServiceExplorer({ onSelectService, language = "en" }: Se
             className="bg-white dark:bg-slate-900 rounded-xl border border-slate-100 dark:border-slate-800/80 shadow-xs overflow-hidden flex flex-col h-full"
           >
             {/* Header */}
-            <div className="bg-linear-to-r from-slate-900 to-slate-800 text-white p-6 relative overflow-hidden">
+            <div className="bg-linear-to-r from-slate-900 to-slate-800 text-white p-4 sm:p-6 relative overflow-hidden">
               <div className="absolute right-0 bottom-0 opacity-10 pointer-events-none translate-x-8 translate-y-8">
                 <FileText className="w-48 h-48" />
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-                <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
+                <div className="flex flex-wrap items-center gap-2">
                   <span className="text-[10px] bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full">
                     {t.verifiedInfo}
                   </span>
@@ -232,7 +232,7 @@ export default function ServiceExplorer({ onSelectService, language = "en" }: Se
                 <button
                   type="button"
                   onClick={handleToggleSpeak}
-                  className={`px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider flex items-center gap-1 transition-all cursor-pointer ${
+                  className={`px-3 py-2 sm:px-2.5 sm:py-1 rounded-lg text-xs sm:text-[10px] font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all cursor-pointer min-h-[40px] sm:min-h-0 ${
                     isSpeaking
                       ? "bg-red-500/35 text-red-200 border border-red-500/40 animate-pulse"
                       : "bg-white/15 text-slate-100 hover:bg-white/25 border border-white/10"
@@ -241,33 +241,33 @@ export default function ServiceExplorer({ onSelectService, language = "en" }: Se
                 >
                   {isSpeaking ? (
                     <>
-                      <VolumeX className="w-3.5 h-3.5" /> {t.stopListening}
+                      <VolumeX className="w-3.5 h-3.5" /> <span>{t.stopListening}</span>
                     </>
                   ) : (
                     <>
-                      <Volume2 className="w-3.5 h-3.5" /> {t.speakDetails}
+                      <Volume2 className="w-3.5 h-3.5" /> <span>{t.speakDetails}</span>
                     </>
                   )}
                 </button>
               </div>
 
-              <h3 className="text-xl font-bold tracking-tight mb-2 text-white">
+              <h3 className="text-lg sm:text-xl font-bold tracking-tight mb-2 text-white">
                 {activeService.name}
               </h3>
-              <p className="text-slate-300 text-sm leading-relaxed max-w-xl">
+              <p className="text-slate-300 text-xs sm:text-sm leading-relaxed max-w-xl">
                 {activeService.purpose}
               </p>
             </div>
 
             {/* Content body */}
-            <div className="p-6 space-y-6 flex-1">
+            <div className="p-4 sm:p-6 space-y-6 flex-1">
               {/* Required Documents */}
               <div>
                 <h5 className="text-xs uppercase font-bold tracking-wider text-slate-400 dark:text-slate-500 mb-3 flex items-center gap-1.5">
                   <span className="w-1.5 h-3 bg-emerald-600 rounded-full"></span>
                   {t.requiredDocs}
                 </h5>
-                <ul className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   {activeService.documents.map((doc, idx) => (
                     <li key={idx} className="flex items-start gap-2 text-sm text-slate-700 dark:text-slate-300 bg-slate-50 dark:bg-slate-950/45 p-2.5 rounded-lg border border-slate-100 dark:border-slate-800/60">
                       <CheckCircle2 className="h-4 w-4 text-emerald-500 mt-0.5 shrink-0" />
@@ -314,18 +314,18 @@ export default function ServiceExplorer({ onSelectService, language = "en" }: Se
             </div>
 
             {/* Footer actions */}
-            <div className="bg-slate-50 dark:bg-slate-950 border-t border-slate-100 dark:border-slate-800/80 px-6 py-4 flex flex-wrap gap-3 items-center justify-between shrink-0">
-              <div className="flex items-center gap-1.5">
+            <div className="bg-slate-50 dark:bg-slate-950 border-t border-slate-100 dark:border-slate-800/80 p-4 sm:px-6 sm:py-4 flex flex-col sm:flex-row gap-4 items-stretch sm:items-center sm:justify-between shrink-0">
+              <div className="flex items-center justify-between sm:justify-start gap-2.5">
                 <span className="text-xs font-semibold text-slate-500">{t.officialPortalText}</span>
                 <span className="text-xs font-mono bg-slate-200/60 dark:bg-slate-800 px-2 py-0.5 rounded text-slate-700 dark:text-slate-300">
                   {activeService.officialPortal}
                 </span>
               </div>
-              <div className="flex gap-2">
+              <div className="flex flex-col sm:flex-row gap-2">
                 <button
                   id="ask-seva-assistant-btn"
                   onClick={() => onSelectService(activeService.name)}
-                  className="px-4 py-1.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-lg transition-all shadow-xs cursor-pointer"
+                  className="w-full sm:w-auto px-4 py-2.5 sm:py-1.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-lg transition-all shadow-xs cursor-pointer min-h-[44px] sm:min-h-0 flex items-center justify-center"
                 >
                   {language === "hi" ? "इसके बारे में एआई सहायक से पूछें" : "Ask AI Assistant About This"}
                 </button>
@@ -333,9 +333,9 @@ export default function ServiceExplorer({ onSelectService, language = "en" }: Se
                   href="https://www.india.gov.in"
                   target="_blank"
                   rel="noreferrer"
-                  className="px-3 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-semibold rounded-lg transition-all flex items-center gap-1"
+                  className="w-full sm:w-auto px-4 py-2.5 sm:py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-semibold rounded-lg transition-all flex items-center justify-center gap-1.5 min-h-[44px] sm:min-h-0"
                 >
-                  {t.goToPortal} <ExternalLink className="w-3.5 h-3.5" />
+                  <span>{t.goToPortal}</span> <ExternalLink className="w-3.5 h-3.5" />
                 </a>
               </div>
             </div>

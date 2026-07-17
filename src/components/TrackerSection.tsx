@@ -394,22 +394,22 @@ export default function TrackerSection({ onNotify, language = "en" }: TrackerSec
             <span className="w-1.5 h-3 bg-amber-500 rounded-full"></span>
             {t.trackTitle}
           </h3>
-          <div className="flex gap-2">
+          <div className="flex flex-col sm:flex-row gap-2">
             <div className="relative flex-1">
-              <Search className="absolute left-3 top-3 h-4 w-4 text-slate-400" />
+              <Search className="absolute left-3.5 top-3.5 h-4 w-4 text-slate-400" />
               <input
                 id="tracker-search-input"
                 type="text"
                 placeholder={t.trackSearchPlaceholder}
                 value={searchId}
                 onChange={(e) => setSearchId(e.target.value)}
-                className="w-full pl-9 pr-3 py-2.5 text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 text-slate-800 dark:text-slate-100 placeholder:text-slate-400"
+                className="w-full pl-10 pr-3 py-2.5 text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 text-slate-800 dark:text-slate-100 placeholder:text-slate-400 h-11"
               />
             </div>
             <button
               id="tracker-search-btn"
               onClick={handleSearch}
-              className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl transition-all shadow-xs cursor-pointer"
+              className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl transition-all shadow-xs cursor-pointer min-h-[44px] flex items-center justify-center"
             >
               {t.trackSearchBtn}
             </button>
@@ -441,7 +441,7 @@ export default function TrackerSection({ onNotify, language = "en" }: TrackerSec
                 exit={{ opacity: 0, height: 0 }}
                 transition={{ duration: 0.15 }}
                 onSubmit={handleRegisterTracker}
-                className="bg-slate-50 dark:bg-slate-950 border border-slate-100 dark:border-slate-800 rounded-xl p-3 mb-3 space-y-3 overflow-hidden text-xs"
+                className="bg-slate-50 dark:bg-slate-950 border border-slate-100 dark:border-slate-800 rounded-xl p-3.5 mb-3 space-y-3.5 overflow-hidden text-xs"
               >
                 <div>
                   <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">{t.applicantNameLabel}</label>
@@ -452,7 +452,7 @@ export default function TrackerSection({ onNotify, language = "en" }: TrackerSec
                     placeholder={language === "hi" ? "उदा. प्रिया शर्मा" : "e.g. Priya Sharma"}
                     value={newApplicant}
                     onChange={(e) => setNewApplicant(e.target.value)}
-                    className="w-full p-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg focus:outline-hidden focus:ring-1 focus:ring-emerald-500 text-slate-800 dark:text-slate-100"
+                    className="w-full px-3 py-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg focus:outline-hidden focus:ring-1 focus:ring-emerald-500 text-slate-800 dark:text-slate-100 h-11 text-xs"
                   />
                 </div>
 
@@ -465,21 +465,21 @@ export default function TrackerSection({ onNotify, language = "en" }: TrackerSec
                     placeholder={language === "hi" ? "उदा. +91 98765-43210" : "e.g. +91 98765-43210"}
                     value={newPhone}
                     onChange={(e) => handlePhoneChange(e.target.value)}
-                    className="w-full p-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg focus:outline-hidden focus:ring-1 focus:ring-emerald-500 text-slate-800 dark:text-slate-100"
+                    className="w-full px-3 py-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg focus:outline-hidden focus:ring-1 focus:ring-emerald-500 text-slate-800 dark:text-slate-100 h-11 text-xs"
                   />
                   {phoneError && (
                     <p className="text-red-500 text-[10px] mt-1 font-medium">{phoneError}</p>
                   )}
                 </div>
                 
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">{t.serviceTypeLabel}</label>
                     <select
                       id="new-tracker-service-select"
                       value={newService}
                       onChange={(e) => setNewService(e.target.value)}
-                      className="w-full p-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg text-slate-800 dark:text-slate-100"
+                      className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg text-slate-800 dark:text-slate-100 h-11"
                     >
                       <option value="Income Certificate">{getLocalizedServiceName("Income Certificate")}</option>
                       <option value="Birth Certificate">{getLocalizedServiceName("Birth Certificate")}</option>
@@ -498,7 +498,7 @@ export default function TrackerSection({ onNotify, language = "en" }: TrackerSec
                       id="new-tracker-state-select"
                       value={newState}
                       onChange={(e) => setNewState(e.target.value)}
-                      className="w-full p-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg text-slate-800 dark:text-slate-100"
+                      className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg text-slate-800 dark:text-slate-100 h-11"
                     >
                       <option value="Delhi">{getLocalizedStateName("Delhi")}</option>
                       <option value="Uttar Pradesh">{getLocalizedStateName("Uttar Pradesh")}</option>
@@ -510,19 +510,19 @@ export default function TrackerSection({ onNotify, language = "en" }: TrackerSec
                   </div>
                 </div>
 
-                <div className="flex justify-end gap-2 pt-1">
+                <div className="flex justify-end gap-2 pt-1.5">
                   <button
                     id="cancel-tracker-reg-btn"
                     type="button"
                     onClick={() => setIsRegisterOpen(false)}
-                    className="px-2.5 py-1.5 bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 rounded-lg text-slate-700 dark:text-slate-300 font-medium cursor-pointer"
+                    className="px-4 py-2 bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 rounded-lg text-slate-700 dark:text-slate-300 font-medium cursor-pointer min-h-[44px] flex items-center justify-center"
                   >
                     {t.cancelBtn}
                   </button>
                   <button
                     id="submit-tracker-reg-btn"
                     type="submit"
-                    className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-bold flex items-center gap-1 cursor-pointer"
+                    className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-bold flex items-center justify-center gap-1.5 cursor-pointer min-h-[44px]"
                   >
                     <Sparkles className="w-3.5 h-3.5" /> {t.submitIndexBtn}
                   </button>
@@ -665,51 +665,51 @@ export default function TrackerSection({ onNotify, language = "en" }: TrackerSec
               className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-xl overflow-hidden shadow-xs h-full flex flex-col justify-between"
             >
               {/* Header block with status indicator */}
-              <div className="bg-linear-to-r from-slate-900 via-slate-800 to-slate-900 p-6 text-white relative">
+              <div className="bg-linear-to-r from-slate-900 via-slate-800 to-slate-900 p-4 sm:p-6 text-white relative">
                 <div className="absolute top-0 right-0 p-6 pointer-events-none opacity-10">
                   <Landmark className="w-32 h-32" />
                 </div>
                 
-                <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 relative z-10">
                   <div>
                     <span className="text-[9px] uppercase font-bold tracking-wider px-2 py-0.5 bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 rounded-full">
                       {t.interactiveTrackerTag}
                     </span>
-                    <h3 className="text-lg font-bold text-white mt-1">
+                    <h3 className="text-base sm:text-lg font-bold text-white mt-1">
                       {getLocalizedServiceName(activeRecord.serviceName)}
                     </h3>
                   </div>
 
-                  <div className="text-right">
-                    <span className="text-[10px] font-mono text-slate-400 block">{t.referenceNumLabel}</span>
-                    <span className="text-xs font-mono font-bold tracking-widest text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-md border border-emerald-500/20">
+                  <div className="text-left sm:text-right">
+                    <span className="text-[10px] font-mono text-slate-400 block mb-0.5">{t.referenceNumLabel}</span>
+                    <span className="inline-block text-xs font-mono font-bold tracking-widest text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-md border border-emerald-500/20">
                       {activeRecord.applicationNumber}
                     </span>
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-6 border-t border-slate-700/50 mt-4 text-xs">
+                <div className="grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-4 gap-4 pt-6 border-t border-slate-700/50 mt-4 text-xs relative z-10">
                   <div>
-                    <span className="text-slate-400 block">{t.applicantNameLabel}</span>
+                    <span className="text-slate-400 block mb-0.5">{t.applicantNameLabel}</span>
                     <span className="font-bold text-slate-200">{activeRecord.applicantName}</span>
                   </div>
                   <div>
-                    <span className="text-slate-400 block">{t.stateRegionLabel}</span>
+                    <span className="text-slate-400 block mb-0.5">{t.stateRegionLabel}</span>
                     <span className="font-bold text-slate-200">{getLocalizedStateName(activeRecord.state)}</span>
                   </div>
                   <div>
-                    <span className="text-slate-400 block">{language === "hi" ? "जमा करने की तिथि" : "Submission Date"}</span>
+                    <span className="text-slate-400 block mb-0.5">{language === "hi" ? "जमा करने की तिथि" : "Submission Date"}</span>
                     <span className="font-bold text-slate-200">{activeRecord.submissionDate}</span>
                   </div>
                   <div>
-                    <span className="text-slate-400 block">{t.mobileNumberLabel}</span>
+                    <span className="text-slate-400 block mb-0.5">{t.mobileNumberLabel}</span>
                     <span className="font-bold text-slate-200">{activeRecord.mobileNumber || "N/A"}</span>
                   </div>
                 </div>
               </div>
 
               {/* Status Timeline Progress */}
-              <div className="p-6 flex-1 space-y-6">
+              <div className="p-4 sm:p-6 flex-1 space-y-6">
                 <div>
                   <h4 className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-4 flex items-center gap-1.5">
                     <Clock className="w-3.5 h-3.5 text-emerald-500" />
@@ -736,14 +736,14 @@ export default function TrackerSection({ onNotify, language = "en" }: TrackerSec
                           </div>
 
                           {/* Step description */}
-                          <div className={`flex-1 p-3.5 rounded-xl border ${
+                          <div className={`flex-1 p-3 sm:p-3.5 rounded-xl border ${
                             step.isCompleted
                               ? "bg-emerald-50/20 dark:bg-emerald-950/5 border-emerald-100 dark:border-emerald-950/20"
                               : step.isCurrent
                               ? "bg-amber-50/30 dark:bg-amber-950/10 border-amber-200/50 dark:border-amber-900/30"
                               : "bg-slate-50/30 dark:bg-slate-950/10 border-slate-100 dark:border-slate-800/40 opacity-70"
                           }`}>
-                            <div className="flex items-center justify-between gap-2 mb-1">
+                            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 mb-1.5">
                               <span className={`font-bold ${step.isCompleted ? "text-emerald-900 dark:text-emerald-300" : step.isCurrent ? "text-amber-900 dark:text-amber-300" : "text-slate-700 dark:text-slate-400"}`}>
                                 {getLocalizedStepTitle(step.title)}
                               </span>
@@ -773,14 +773,14 @@ export default function TrackerSection({ onNotify, language = "en" }: TrackerSec
                 </div>
               </div>
 
-              <div className="p-4 bg-slate-50 dark:bg-slate-950 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between gap-4">
+              <div className="p-4 bg-slate-50 dark:bg-slate-950 border-t border-slate-100 dark:border-slate-800/80 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                 <div className="text-xs text-slate-500 dark:text-slate-400">
                   {t.currentStatusLabel} <span className="font-bold text-slate-800 dark:text-slate-200">{getLocalizedStatus(activeRecord.status)}</span>
                 </div>
                 <button
                   id="simulate-status-update-btn"
                   onClick={handleSimulateStatusUpdate}
-                  className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 cursor-pointer shadow-xs"
+                  className="w-full sm:w-auto px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-lg transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-xs min-h-[44px]"
                 >
                   <RefreshCw className="w-3.5 h-3.5" /> {t.simulateBtn}
                 </button>

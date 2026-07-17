@@ -365,7 +365,7 @@ export default function ChatInterface({ initialPrompt, onClearPrompt, language =
   };
 
   return (
-    <div id="seva-chat-container" className="bg-white dark:bg-slate-900 rounded-xl border border-slate-100 dark:border-slate-800/80 shadow-xs flex flex-col h-[600px] overflow-hidden">
+    <div id="seva-chat-container" className="bg-white dark:bg-slate-900 rounded-xl border border-slate-100 dark:border-slate-800/80 shadow-xs flex flex-col h-[600px] max-h-[calc(100vh-180px)] md:max-h-[600px] overflow-hidden">
       {/* Header bar */}
       <div className="bg-slate-50 dark:bg-slate-950 px-4 py-3 border-b border-slate-100 dark:border-slate-800/60 flex items-center justify-between">
         <div className="flex items-center gap-2.5">
@@ -388,10 +388,10 @@ export default function ChatInterface({ initialPrompt, onClearPrompt, language =
         <button
           id="reset-chat-btn"
           onClick={handleResetChat}
-          className="p-1.5 hover:bg-slate-200/70 dark:hover:bg-slate-800 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 rounded-lg transition-all text-xs flex items-center gap-1 cursor-pointer font-medium"
+          className="p-1.5 hover:bg-slate-200/70 dark:hover:bg-slate-800 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 rounded-lg transition-all text-xs flex items-center gap-1 cursor-pointer font-medium min-h-[44px] px-2.5"
           title={t.chatResetBtn}
         >
-          <RefreshCw className="w-3.5 h-3.5" /> {t.chatResetBtn}
+          <RefreshCw className="w-3.5 h-3.5" /> <span className="hidden sm:inline">{t.chatResetBtn}</span>
         </button>
       </div>
 
@@ -403,7 +403,7 @@ export default function ChatInterface({ initialPrompt, onClearPrompt, language =
           return (
             <div
               key={msg.id}
-              className={`flex gap-3 max-w-[85%] ${isBot ? "mr-auto" : "ml-auto flex-row-reverse"}`}
+              className={`flex gap-2.5 max-w-[92%] sm:max-w-[85%] ${isBot ? "mr-auto" : "ml-auto flex-row-reverse"}`}
             >
               {isBot && (
                 <div className="h-7 w-7 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-xs font-bold text-slate-700 dark:text-slate-300 shrink-0 select-none">
@@ -435,26 +435,26 @@ export default function ChatInterface({ initialPrompt, onClearPrompt, language =
                       <button
                         type="button"
                         onClick={() => handleToggleSpeak(msg.id, msg.text)}
-                        className={`p-1 rounded-full transition-colors cursor-pointer ${
+                        className={`p-2 rounded-full transition-colors cursor-pointer min-h-[44px] min-w-[44px] flex items-center justify-center ${
                           isSpeaking
                             ? "bg-red-50 dark:bg-red-950/50 text-red-600 dark:text-red-400"
                             : "text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-600 dark:hover:text-slate-200"
                         }`}
                         title={isSpeaking ? "Stop Speaking (Mute)" : "Speak text aloud"}
                       >
-                        {isSpeaking ? <VolumeX className="w-3.5 h-3.5 animate-pulse" /> : <Volume2 className="w-3.5 h-3.5" />}
+                        {isSpeaking ? <VolumeX className="w-4 h-4 animate-pulse" /> : <Volume2 className="w-4 h-4" />}
                       </button>
 
                       <button
                         type="button"
                         onClick={() => handleShare(msg.id, msg.text)}
-                        className="p-1 rounded-full transition-colors cursor-pointer text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-600 dark:hover:text-slate-200"
+                        className="p-2 rounded-full transition-colors cursor-pointer text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-600 dark:hover:text-slate-200 min-h-[44px] min-w-[44px] flex items-center justify-center"
                         title={t.chatShareBtnTitle}
                       >
                         {copiedMsgId === msg.id ? (
-                          <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                          <Check className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                         ) : (
-                          <Share2 className="w-3.5 h-3.5" />
+                          <Share2 className="w-4 h-4" />
                         )}
                       </button>
                     </div>
@@ -466,7 +466,7 @@ export default function ChatInterface({ initialPrompt, onClearPrompt, language =
         })}
 
         {isLoading && (
-          <div className="flex gap-3 mr-auto max-w-[80%]">
+          <div className="flex gap-2.5 mr-auto max-w-[85%]">
             <div className="h-7 w-7 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-xs font-bold text-slate-700 dark:text-slate-300 shrink-0">
               🇮🇳
             </div>
@@ -513,13 +513,13 @@ export default function ChatInterface({ initialPrompt, onClearPrompt, language =
       )}
 
       {/* Suggestion prompt chips */}
-      <div className="px-4 py-2 bg-slate-50 dark:bg-slate-950 border-t border-slate-100 dark:border-slate-800/60 overflow-x-auto flex gap-2 scrollbar-none shrink-0">
+      <div className="px-4 py-2.5 bg-slate-50 dark:bg-slate-950 border-t border-slate-100 dark:border-slate-800/60 overflow-x-auto flex gap-2 scrollbar-none shrink-0">
         {PRESET_PROMPTS.map((prompt, i) => (
           <button
             id={`preset-prompt-${i}`}
             key={i}
             onClick={() => handleSendMessage(prompt.text)}
-            className="shrink-0 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 px-3 py-1.5 rounded-full text-xs text-slate-600 dark:text-slate-300 hover:text-slate-800 dark:hover:text-slate-100 transition-all shadow-2xs font-medium cursor-pointer flex items-center gap-1"
+            className="shrink-0 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 px-3.5 py-2.5 rounded-full text-xs text-slate-600 dark:text-slate-300 hover:text-slate-800 dark:hover:text-slate-100 transition-all shadow-2xs font-medium cursor-pointer flex items-center gap-1 min-h-[40px]"
           >
             {prompt.lang === "hi" ? "📙 " : "📘 "} {prompt.text}
           </button>
@@ -536,7 +536,7 @@ export default function ChatInterface({ initialPrompt, onClearPrompt, language =
             onChange={(e) => setInputText(e.target.value)}
             placeholder={isListening ? t.chatInputListening : t.chatInputPlaceholder}
             disabled={isLoading}
-            className={`w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 rounded-xl pl-4 pr-10 py-2.5 text-sm focus:outline-hidden focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 text-slate-800 dark:text-slate-100 placeholder:text-slate-400 transition-all ${
+            className={`w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 rounded-xl pl-4 pr-12 py-2.5 text-sm focus:outline-hidden focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 text-slate-800 dark:text-slate-100 placeholder:text-slate-400 transition-all h-11 ${
               isListening ? "ring-2 ring-emerald-500/30 border-emerald-500 dark:border-emerald-400/40 bg-emerald-50/20 dark:bg-emerald-950/20" : ""
             }`}
           />
@@ -544,7 +544,7 @@ export default function ChatInterface({ initialPrompt, onClearPrompt, language =
             id="mic-btn"
             type="button"
             onClick={handleToggleListening}
-            className={`absolute right-3 top-2.5 p-1 rounded-full transition-all cursor-pointer ${
+            className={`absolute right-1.5 top-1 p-2 rounded-lg transition-all cursor-pointer min-h-[44px] min-w-[44px] flex items-center justify-center ${
               isListening
                 ? "bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-400"
                 : "text-slate-400 hover:bg-slate-200/50 dark:hover:bg-slate-800 hover:text-slate-600 dark:hover:text-slate-200"
@@ -558,7 +558,7 @@ export default function ChatInterface({ initialPrompt, onClearPrompt, language =
           id="send-message-btn"
           type="submit"
           disabled={!inputText.trim() || isLoading}
-          className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-200 disabled:text-slate-400 dark:disabled:bg-slate-800 text-white rounded-xl transition-all font-semibold text-xs flex items-center gap-1 shadow-xs cursor-pointer shrink-0"
+          className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-200 disabled:text-slate-400 dark:disabled:bg-slate-800 text-white rounded-xl transition-all font-semibold text-xs flex items-center justify-center gap-1 shadow-xs cursor-pointer shrink-0 min-h-[44px]"
         >
           <span>{language === "hi" ? "भेजें" : "Send"}</span>
           <Send className="w-3.5 h-3.5" />
