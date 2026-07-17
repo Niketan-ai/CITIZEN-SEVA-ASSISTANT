@@ -40,6 +40,7 @@ export default function ChatInterface({ initialPrompt, onClearPrompt, language =
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [micError, setMicError] = useState<string | null>(null);
   const [copiedMsgId, setCopiedMsgId] = useState<string | null>(null);
+  const [lastSentText, setLastSentText] = useState<string | null>(null);
 
   // Voice Speech states
   const [speakingMsgId, setSpeakingMsgId] = useState<string | null>(null);
@@ -47,11 +48,43 @@ export default function ChatInterface({ initialPrompt, onClearPrompt, language =
   const recognitionRef = useRef<any>(null);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const lastMessageRef = useRef<HTMLDivElement>(null);
 
-  // Auto scroll to bottom when new messages arrive
+  // Custom scroll behavior for user vs bot messages
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages, isLoading]);
+    if (messages.length === 0) return;
+    const lastMsg = messages[messages.length - 1];
+
+    if (lastMsg.sender === "bot") {
+      // Always start the response from the top.
+      // Ensure the first line of every response is immediately visible.
+      // Automatically scroll the chat so the beginning of the assistant's latest message is visible.
+      // Do not auto-scroll to the bottom of the generated response.
+      const timer = setTimeout(() => {
+        if (lastMessageRef.current && scrollContainerRef.current) {
+          const container = scrollContainerRef.current;
+          const element = lastMessageRef.current;
+          const targetScrollTop = element.offsetTop - container.offsetTop - 12;
+          container.scrollTo({
+            top: Math.max(0, targetScrollTop),
+            behavior: "smooth"
+          });
+        }
+      }, 60); // A tiny delay to allow the DOM rendering of parsed markdown contents to complete
+      return () => clearTimeout(timer);
+    } else {
+      // It's a user message, scroll to bottom to show the message & consulting loader
+      messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    }
+  }, [messages]);
+
+  // When isLoading turns true, ensure we show the loader at the bottom
+  useEffect(() => {
+    if (isLoading) {
+      messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    }
+  }, [isLoading]);
 
   // Handle initial prompt from ServiceExplorer
   useEffect(() => {
@@ -73,6 +106,9 @@ export default function ChatInterface({ initialPrompt, onClearPrompt, language =
   const handleSendMessage = async (textToSend: string) => {
     const trimmed = textToSend.trim();
     if (!trimmed) return;
+
+    // Save message for retry functionality
+    setLastSentText(trimmed);
 
     // Add user message
     const userMsg: ChatMessage = {
@@ -396,13 +432,15 @@ export default function ChatInterface({ initialPrompt, onClearPrompt, language =
       </div>
 
       {/* Messages area */}
-      <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-slate-50/50 dark:bg-slate-950/20">
-        {messages.map((msg) => {
+      <div ref={scrollContainerRef} className="flex-1 overflow-y-auto p-4 space-y-4 bg-slate-50/50 dark:bg-slate-950/20">
+        {messages.map((msg, index) => {
           const isBot = msg.sender === "bot";
           const isSpeaking = speakingMsgId === msg.id;
+          const isLast = index === messages.length - 1;
           return (
             <div
               key={msg.id}
+              ref={isLast ? lastMessageRef : undefined}
               className={`flex gap-2.5 max-w-[92%] sm:max-w-[85%] ${isBot ? "mr-auto" : "ml-auto flex-row-reverse"}`}
             >
               {isBot && (
@@ -481,7 +519,31 @@ export default function ChatInterface({ initialPrompt, onClearPrompt, language =
           </div>
         )}
 
-        {errorMsg && (
+        {errorMsg && errorMsg === "QUOTA_EXHAUSTED" ? (
+          <div className="bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/40 text-amber-800 dark:text-amber-200 p-4 rounded-xl flex flex-col sm:flex-row gap-3.5 text-xs">
+            <Info className="w-5 h-5 text-amber-500 shrink-0 mt-0.5" />
+            <div className="flex-1">
+              <p className="font-bold text-sm text-amber-900 dark:text-amber-300">
+                {language === "hi" ? "एआई सेवा कोटा सीमा समाप्त (Quota Exceeded)" : "AI Service Quota Limit Reached"}
+              </p>
+              <p className="mt-1 text-slate-700 dark:text-slate-300 leading-relaxed">
+                {language === "hi" 
+                  ? "निःशुल्क श्रेणी (free-tier) की अनुरोध सीमा अस्थायी रूप से समाप्त हो गई है। यह गूगल एआई स्टूडियो की सामान्य सीमा है। कृपया कुछ पल बाद पुनः प्रयास करें या Settings में जाकर नया एपीआई कुंजी सेटअप करें।"
+                  : "The free-tier API request limit of Google AI Studio has been temporarily exceeded. You can wait a short moment and try again, or add a personal billing-enabled key."}
+              </p>
+              {lastSentText && (
+                <button
+                  type="button"
+                  onClick={() => handleSendMessage(lastSentText)}
+                  className="mt-3 px-3.5 py-1.5 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-lg flex items-center gap-1.5 cursor-pointer shadow-xs transition-colors"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" />
+                  {language === "hi" ? "पुनः प्रयास करें" : "Retry Message"}
+                </button>
+              )}
+            </div>
+          </div>
+        ) : errorMsg && (
           <div className="bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-900/40 text-red-800 dark:text-red-200 p-3.5 rounded-lg flex gap-2.5 text-xs">
             <AlertCircle className="w-4 h-4 text-red-500 shrink-0 mt-0.5" />
             <div>
