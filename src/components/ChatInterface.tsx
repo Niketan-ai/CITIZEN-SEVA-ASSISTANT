@@ -51,38 +51,81 @@ export default function ChatInterface({ initialPrompt, onClearPrompt, language =
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const lastMessageRef = useRef<HTMLDivElement>(null);
 
-  // Custom scroll behavior for user vs bot messages
+  const [isAtBottom, setIsAtBottom] = useState(true);
+  const [showNewMessagesBtn, setShowNewMessagesBtn] = useState(false);
+  const wasAtBottomRef = useRef(true);
+
+  const handleScroll = () => {
+    if (!scrollContainerRef.current) return;
+    const { scrollTop, scrollHeight, clientHeight } = scrollContainerRef.current;
+    // A small threshold of 35px is standard and robust for detection
+    const atBottom = scrollHeight - scrollTop - clientHeight < 35;
+    setIsAtBottom(atBottom);
+    wasAtBottomRef.current = atBottom;
+
+    if (atBottom) {
+      setShowNewMessagesBtn(false);
+    }
+  };
+
+  const scrollToBottom = (behavior: "smooth" | "auto" = "smooth") => {
+    if (scrollContainerRef.current) {
+      const container = scrollContainerRef.current;
+      container.scrollTo({
+        top: container.scrollHeight,
+        behavior
+      });
+    }
+  };
+
+  // Scroll logic on messages change
   useEffect(() => {
     if (messages.length === 0) return;
     const lastMsg = messages[messages.length - 1];
 
-    if (lastMsg.sender === "bot") {
-      // Always start the response from the top.
-      // Ensure the first line of every response is immediately visible.
-      // Automatically scroll the chat so the beginning of the assistant's latest message is visible.
-      // Do not auto-scroll to the bottom of the generated response.
+    if (lastMsg.sender === "user") {
+      // When user sends a message, always scroll to the bottom smoothly to show their message
       const timer = setTimeout(() => {
-        if (lastMessageRef.current && scrollContainerRef.current) {
-          const container = scrollContainerRef.current;
-          const element = lastMessageRef.current;
-          const targetScrollTop = element.offsetTop - container.offsetTop - 12;
-          container.scrollTo({
-            top: Math.max(0, targetScrollTop),
-            behavior: "smooth"
-          });
-        }
-      }, 60); // A tiny delay to allow the DOM rendering of parsed markdown contents to complete
+        scrollToBottom("smooth");
+      }, 50);
       return () => clearTimeout(timer);
-    } else {
-      // It's a user message, scroll to bottom to show the message & consulting loader
-      messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    } else if (lastMsg.sender === "bot") {
+      // When a bot response arrives:
+      // Only scroll to top of the new assistant message if the user was already at the bottom.
+      // This stops automated scrolling from skipping to the bottom of long responses and
+      // makes the first lines of the new assistant message immediately visible.
+      if (wasAtBottomRef.current) {
+        const timer = setTimeout(() => {
+          if (lastMessageRef.current && scrollContainerRef.current) {
+            const container = scrollContainerRef.current;
+            const element = lastMessageRef.current;
+            const targetScrollTop = element.offsetTop - container.offsetTop - 12;
+            container.scrollTo({
+              top: Math.max(0, targetScrollTop),
+              behavior: "smooth"
+            });
+          } else {
+            scrollToBottom("smooth");
+          }
+        }, 60);
+        return () => clearTimeout(timer);
+      } else {
+        // If they scrolled up, preserve scroll position and show the "New Messages" button
+        setShowNewMessagesBtn(true);
+      }
     }
   }, [messages]);
 
-  // When isLoading turns true, ensure we show the loader at the bottom
+  // Scroll logic when loading status changes
   useEffect(() => {
     if (isLoading) {
-      messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+      // Only scroll to bottom for typing indicator if the user was already at the bottom
+      if (wasAtBottomRef.current) {
+        const timer = setTimeout(() => {
+          scrollToBottom("smooth");
+        }, 50);
+        return () => clearTimeout(timer);
+      }
     }
   }, [isLoading]);
 
@@ -306,6 +349,7 @@ export default function ChatInterface({ initialPrompt, onClearPrompt, language =
     }
     setSpeakingMsgId(null);
     setMicError(null);
+    setShowNewMessagesBtn(false);
     setMessages([
       {
         id: "welcome",
@@ -432,128 +476,173 @@ export default function ChatInterface({ initialPrompt, onClearPrompt, language =
       </div>
 
       {/* Messages area */}
-      <div ref={scrollContainerRef} className="flex-1 overflow-y-auto p-4 space-y-4 bg-slate-50/50 dark:bg-slate-950/20">
-        {messages.map((msg, index) => {
-          const isBot = msg.sender === "bot";
-          const isSpeaking = speakingMsgId === msg.id;
-          const isLast = index === messages.length - 1;
-          return (
-            <div
-              key={msg.id}
-              ref={isLast ? lastMessageRef : undefined}
-              className={`flex gap-2.5 max-w-[92%] sm:max-w-[85%] ${isBot ? "mr-auto" : "ml-auto flex-row-reverse"}`}
-            >
-              {isBot && (
-                <div className="h-7 w-7 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-xs font-bold text-slate-700 dark:text-slate-300 shrink-0 select-none">
-                  🇮🇳
-                </div>
-              )}
-              <div className="flex flex-col space-y-0.5 max-w-full">
-                <div
-                  className={`p-3.5 rounded-2xl ${
-                    isBot
-                      ? "bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800/60 text-slate-800 dark:text-slate-100 shadow-2xs rounded-tl-xs"
-                      : "bg-emerald-600 text-white rounded-tr-xs"
-                  }`}
-                >
-                  {isBot ? (
-                    <div className="space-y-1">{renderMessageContent(msg.text)}</div>
-                  ) : (
-                    <p className="text-sm leading-relaxed whitespace-pre-wrap">{msg.text}</p>
-                  )}
-                </div>
-                
-                {/* Timestamp and Voice reader action */}
-                <div className={`flex items-center gap-3 px-1.5 mt-0.5 ${isBot ? "justify-between" : "justify-end"}`}>
-                  <span className="text-[9px] text-slate-400 font-mono">
-                    {msg.timestamp}
-                  </span>
-                  {isBot && (
-                    <div className="flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => handleToggleSpeak(msg.id, msg.text)}
-                        className={`p-2 rounded-full transition-colors cursor-pointer min-h-[44px] min-w-[44px] flex items-center justify-center ${
-                          isSpeaking
-                            ? "bg-red-50 dark:bg-red-950/50 text-red-600 dark:text-red-400"
-                            : "text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-600 dark:hover:text-slate-200"
-                        }`}
-                        title={isSpeaking ? "Stop Speaking (Mute)" : "Speak text aloud"}
-                      >
-                        {isSpeaking ? <VolumeX className="w-4 h-4 animate-pulse" /> : <Volume2 className="w-4 h-4" />}
-                      </button>
+      <div className="flex-1 relative min-h-0">
+        <div
+          ref={scrollContainerRef}
+          onScroll={handleScroll}
+          className="h-full overflow-y-auto p-4 space-y-4 bg-slate-50/50 dark:bg-slate-950/20"
+        >
+          {messages.map((msg, index) => {
+            const isBot = msg.sender === "bot";
+            const isSpeaking = speakingMsgId === msg.id;
+            const isLast = index === messages.length - 1;
+            return (
+              <div
+                key={msg.id}
+                ref={isLast ? lastMessageRef : undefined}
+                className={`flex gap-2.5 max-w-[92%] sm:max-w-[85%] ${isBot ? "mr-auto" : "ml-auto flex-row-reverse"}`}
+              >
+                {isBot && (
+                  <div className="h-7 w-7 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-xs font-bold text-slate-700 dark:text-slate-300 shrink-0 select-none">
+                    🇮🇳
+                  </div>
+                )}
+                <div className="flex flex-col space-y-0.5 max-w-full">
+                  <div
+                    className={`p-3.5 rounded-2xl ${
+                      isBot
+                        ? "bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800/60 text-slate-800 dark:text-slate-100 shadow-2xs rounded-tl-xs"
+                        : "bg-emerald-600 text-white rounded-tr-xs"
+                    }`}
+                  >
+                    {isBot ? (
+                      <div className="space-y-1">{renderMessageContent(msg.text)}</div>
+                    ) : (
+                      <p className="text-sm leading-relaxed whitespace-pre-wrap">{msg.text}</p>
+                    )}
+                  </div>
+                  
+                  {/* Timestamp and Voice reader action */}
+                  <div className={`flex items-center gap-3 px-1.5 mt-0.5 ${isBot ? "justify-between" : "justify-end"}`}>
+                    <span className="text-[9px] text-slate-400 font-mono">
+                      {msg.timestamp}
+                    </span>
+                    {isBot && (
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => handleToggleSpeak(msg.id, msg.text)}
+                          className={`p-2 rounded-full transition-colors cursor-pointer min-h-[44px] min-w-[44px] flex items-center justify-center ${
+                            isSpeaking
+                              ? "bg-red-50 dark:bg-red-950/50 text-red-600 dark:text-red-400"
+                              : "text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-600 dark:hover:text-slate-200"
+                          }`}
+                          title={isSpeaking ? "Stop Speaking (Mute)" : "Speak text aloud"}
+                        >
+                          {isSpeaking ? <VolumeX className="w-4 h-4 animate-pulse" /> : <Volume2 className="w-4 h-4" />}
+                        </button>
 
-                      <button
-                        type="button"
-                        onClick={() => handleShare(msg.id, msg.text)}
-                        className="p-2 rounded-full transition-colors cursor-pointer text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-600 dark:hover:text-slate-200 min-h-[44px] min-w-[44px] flex items-center justify-center"
-                        title={t.chatShareBtnTitle}
-                      >
-                        {copiedMsgId === msg.id ? (
-                          <Check className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                        ) : (
-                          <Share2 className="w-4 h-4" />
-                        )}
-                      </button>
+                        <button
+                          type="button"
+                          onClick={() => handleShare(msg.id, msg.text)}
+                          className="p-2 rounded-full transition-colors cursor-pointer text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-600 dark:hover:text-slate-200 min-h-[44px] min-w-[44px] flex items-center justify-center"
+                          title={t.chatShareBtnTitle}
+                        >
+                          {copiedMsgId === msg.id ? (
+                            <Check className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                          ) : (
+                            <Share2 className="w-4 h-4" />
+                          )}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+
+          {isLoading && (
+            <div className="flex gap-2.5 mr-auto w-[85%] max-w-[500px]">
+              <div className="h-7 w-7 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-xs font-bold text-slate-700 dark:text-slate-300 shrink-0 select-none">
+                🇮🇳
+              </div>
+              <div className="flex-1 flex flex-col space-y-2">
+                <div className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800/60 p-4 rounded-2xl rounded-tl-xs shadow-2xs">
+                  {/* Active status indicator */}
+                  <div className="flex items-center gap-2 mb-3">
+                    <div className="flex space-x-1">
+                      <div className="w-1.5 h-1.5 bg-emerald-600 rounded-full animate-bounce" style={{ animationDelay: "0ms" }}></div>
+                      <div className="w-1.5 h-1.5 bg-emerald-600 rounded-full animate-bounce" style={{ animationDelay: "150ms" }}></div>
+                      <div className="w-1.5 h-1.5 bg-emerald-600 rounded-full animate-bounce" style={{ animationDelay: "300ms" }}></div>
                     </div>
-                  )}
+                    <span className="text-[11px] text-slate-400 dark:text-slate-500 font-medium font-mono">
+                      {language === "hi" ? "सरकारी दिशानिर्देशों की जांच की जा रही है..." : "Consulting government guidelines..."}
+                    </span>
+                  </div>
+                  
+                  {/* Reserved space / Skeleton lines to prevent layout shift */}
+                  <div className="space-y-2.5">
+                    <div className="h-3.5 bg-slate-100 dark:bg-slate-800/60 rounded-sm w-11/12 animate-pulse"></div>
+                    <div className="h-3.5 bg-slate-100 dark:bg-slate-800/60 rounded-sm w-full animate-pulse"></div>
+                    <div className="h-3.5 bg-slate-100 dark:bg-slate-800/60 rounded-sm w-4/5 animate-pulse"></div>
+                  </div>
                 </div>
               </div>
             </div>
-          );
-        })}
+          )}
 
-        {isLoading && (
-          <div className="flex gap-2.5 mr-auto max-w-[85%]">
-            <div className="h-7 w-7 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-xs font-bold text-slate-700 dark:text-slate-300 shrink-0">
-              🇮🇳
-            </div>
-            <div className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800/60 p-4 rounded-2xl rounded-tl-xs shadow-2xs flex items-center gap-2">
-              <div className="flex space-x-1.5">
-                <div className="w-2 h-2 bg-emerald-600 rounded-full animate-bounce" style={{ animationDelay: "0ms" }}></div>
-                <div className="w-2 h-2 bg-emerald-600 rounded-full animate-bounce" style={{ animationDelay: "150ms" }}></div>
-                <div className="w-2 h-2 bg-emerald-600 rounded-full animate-bounce" style={{ animationDelay: "300ms" }}></div>
+          {errorMsg && errorMsg === "QUOTA_EXHAUSTED" ? (
+            <div className="bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/40 text-amber-800 dark:text-amber-200 p-4 rounded-xl flex flex-col sm:flex-row gap-3.5 text-xs">
+              <Info className="w-5 h-5 text-amber-500 shrink-0 mt-0.5" />
+              <div className="flex-1">
+                <p className="font-bold text-sm text-amber-900 dark:text-amber-300">
+                  {language === "hi" ? "एआई सेवा कोटा सीमा समाप्त (Quota Exceeded)" : "AI Service Quota Limit Reached"}
+                </p>
+                <p className="mt-1 text-slate-700 dark:text-slate-300 leading-relaxed">
+                  {language === "hi" 
+                    ? "निःशुल्क श्रेणी (free-tier) की अनुरोध सीमा अस्थायी रूप से समाप्त हो गई है। यह गूगल एआई स्टूडियो की सामान्य सीमा है। कृपया कुछ पल बाद पुनः प्रयास करें या Settings में जाकर नया एपीआई कुंजी सेटअप करें।"
+                    : "The free-tier API request limit of Google AI Studio has been temporarily exceeded. You can wait a short moment and try again, or add a personal billing-enabled key."}
+                </p>
+                {lastSentText && (
+                  <button
+                    type="button"
+                    onClick={() => handleSendMessage(lastSentText)}
+                    className="mt-3 px-3.5 py-1.5 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-lg flex items-center gap-1.5 cursor-pointer shadow-xs transition-colors"
+                  >
+                    <RefreshCw className="w-3.5 h-3.5" />
+                    {language === "hi" ? "पुनः प्रयास करें" : "Retry Message"}
+                  </button>
+                )}
               </div>
-              <span className="text-xs text-slate-400 dark:text-slate-500 font-medium ml-1">Consulting government guidelines...</span>
             </div>
-          </div>
-        )}
+          ) : errorMsg && (
+            <div className="bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-900/40 text-red-800 dark:text-red-200 p-3.5 rounded-lg flex gap-2.5 text-xs">
+              <AlertCircle className="w-4 h-4 text-red-500 shrink-0 mt-0.5" />
+              <div>
+                <p className="font-semibold">Verification Error</p>
+                <p className="mt-0.5 text-red-700 dark:text-red-300">{errorMsg}</p>
+                <p className="mt-1 text-[10px] text-red-500">Please make sure the GEMINI_API_KEY is configured in your Secrets panel.</p>
+              </div>
+            </div>
+          )}
+          <div ref={messagesEndRef} />
+        </div>
 
-        {errorMsg && errorMsg === "QUOTA_EXHAUSTED" ? (
-          <div className="bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/40 text-amber-800 dark:text-amber-200 p-4 rounded-xl flex flex-col sm:flex-row gap-3.5 text-xs">
-            <Info className="w-5 h-5 text-amber-500 shrink-0 mt-0.5" />
-            <div className="flex-1">
-              <p className="font-bold text-sm text-amber-900 dark:text-amber-300">
-                {language === "hi" ? "एआई सेवा कोटा सीमा समाप्त (Quota Exceeded)" : "AI Service Quota Limit Reached"}
-              </p>
-              <p className="mt-1 text-slate-700 dark:text-slate-300 leading-relaxed">
-                {language === "hi" 
-                  ? "निःशुल्क श्रेणी (free-tier) की अनुरोध सीमा अस्थायी रूप से समाप्त हो गई है। यह गूगल एआई स्टूडियो की सामान्य सीमा है। कृपया कुछ पल बाद पुनः प्रयास करें या Settings में जाकर नया एपीआई कुंजी सेटअप करें।"
-                  : "The free-tier API request limit of Google AI Studio has been temporarily exceeded. You can wait a short moment and try again, or add a personal billing-enabled key."}
-              </p>
-              {lastSentText && (
-                <button
-                  type="button"
-                  onClick={() => handleSendMessage(lastSentText)}
-                  className="mt-3 px-3.5 py-1.5 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-lg flex items-center gap-1.5 cursor-pointer shadow-xs transition-colors"
-                >
-                  <RefreshCw className="w-3.5 h-3.5" />
-                  {language === "hi" ? "पुनः प्रयास करें" : "Retry Message"}
-                </button>
-              )}
-            </div>
-          </div>
-        ) : errorMsg && (
-          <div className="bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-900/40 text-red-800 dark:text-red-200 p-3.5 rounded-lg flex gap-2.5 text-xs">
-            <AlertCircle className="w-4 h-4 text-red-500 shrink-0 mt-0.5" />
-            <div>
-              <p className="font-semibold">Verification Error</p>
-              <p className="mt-0.5 text-red-700 dark:text-red-300">{errorMsg}</p>
-              <p className="mt-1 text-[10px] text-red-500">Please make sure the GEMINI_API_KEY is configured in your Secrets panel.</p>
-            </div>
-          </div>
+        {/* New Messages floating button */}
+        {showNewMessagesBtn && (
+          <button
+            type="button"
+            onClick={() => {
+              if (lastMessageRef.current && scrollContainerRef.current) {
+                const container = scrollContainerRef.current;
+                const element = lastMessageRef.current;
+                const targetScrollTop = element.offsetTop - container.offsetTop - 12;
+                container.scrollTo({
+                  top: Math.max(0, targetScrollTop),
+                  behavior: "smooth"
+                });
+              } else {
+                scrollToBottom("smooth");
+              }
+              setShowNewMessagesBtn(false);
+            }}
+            className="absolute bottom-4 left-1/2 -translate-x-1/2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-lg flex items-center gap-1.5 transition-all animate-bounce z-20 cursor-pointer border border-emerald-500/20 active:scale-95"
+          >
+            <span>{language === "hi" ? "नए संदेश" : "New Messages"}</span>
+            <span className="text-sm font-bold">↓</span>
+          </button>
         )}
-        <div ref={messagesEndRef} />
       </div>
 
       {/* Microphone permission or constraint warning */}
