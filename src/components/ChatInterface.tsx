@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from "react";
 import { ChatMessage, PRESET_PROMPTS } from "../types";
 import { TRANSLATIONS } from "../translations";
 import { Send, Sparkles, Languages, AlertCircle, RefreshCw, Landmark, CheckCircle, Info, Volume2, VolumeX, Mic, MicOff, Share2, Copy, Check } from "lucide-react";
+import { STATE_OPTIONS } from "../utils/portalResolver";
 
 interface ChatInterfaceProps {
   initialPrompt?: string | null;
@@ -16,7 +17,7 @@ export default function ChatInterface({ initialPrompt, onClearPrompt, language =
     {
       id: "welcome",
       sender: "bot",
-      text: "Namaste! 🙏 Welcome to Citizen Seva AI, your dedicated assistant for Indian e-governance services. \n\nI can help you understand requirements, steps, and document needs for various national services like **Income Certificates**, **Birth & Death Certificates**, **Caste Certificates**, **Ration Cards**, **Ayushman Bharat**, **PM Kisan**, and more.\n\n*Feel free to ask me questions in English or Hindi!*",
+      text: "Namaste! 🙏 Welcome to Citizen Seva Assistant, your dedicated assistant for Indian e-governance services. \n\nI can help you understand requirements, steps, and document needs for various national services like **Income Certificates**, **Birth & Death Certificates**, **Caste Certificates**, **Ration Cards**, **Ayushman Bharat**, **PM Kisan**, and more.\n\n*Feel free to ask me questions in English or Hindi!*",
       timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
     }
   ]);
@@ -36,6 +37,22 @@ export default function ChatInterface({ initialPrompt, onClearPrompt, language =
     );
   }, [language]);
   const [inputText, setInputText] = useState("");
+  const [selectedState, setSelectedState] = useState<string>(() => {
+    return localStorage.getItem("seva_selected_state") || "national";
+  });
+
+  // Sync selected state across components
+  useEffect(() => {
+    const handleStorageChange = () => {
+      const saved = localStorage.getItem("seva_selected_state") || "national";
+      if (saved !== selectedState) {
+        setSelectedState(saved);
+      }
+    };
+    window.addEventListener("storage", handleStorageChange);
+    handleStorageChange();
+    return () => window.removeEventListener("storage", handleStorageChange);
+  }, [selectedState]);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [micError, setMicError] = useState<string | null>(null);
@@ -172,7 +189,8 @@ export default function ChatInterface({ initialPrompt, onClearPrompt, language =
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           message: trimmed,
-          history: messages.slice(-10) // Send last 10 messages for context
+          history: messages.slice(-10), // Send last 10 messages for context
+          state: selectedState
         })
       });
 
@@ -322,6 +340,11 @@ export default function ChatInterface({ initialPrompt, onClearPrompt, language =
 
     recognition.onerror = (event: any) => {
       console.error("Speech Recognition Error:", event.error);
+      if (event.error === "no-speech" || event.error === "aborted") {
+        // Silently ignore transient speech-less or user-aborted inputs
+        setIsListening(false);
+        return;
+      }
       if (event.error === "not-allowed") {
         setMicError("Microphone access was denied or is blocked by iframe constraints. Please click the icon in your address bar to allow microphone access, or open the application in a new tab.");
       } else {
@@ -354,14 +377,14 @@ export default function ChatInterface({ initialPrompt, onClearPrompt, language =
       {
         id: "welcome",
         sender: "bot",
-        text: "Namaste! 🙏 Welcome to Citizen Seva AI, your dedicated assistant for Indian e-governance services. \n\nI can help you understand requirements, steps, and document needs for various national services like **Income Certificates**, **Birth & Death Certificates**, **Caste Certificates**, **Ration Cards**, **Ayushman Bharat**, **PM Kisan**, and more.\n\n*Feel free to ask me questions in English or Hindi!*",
+        text: "Namaste! 🙏 Welcome to Citizen Seva Assistant, your dedicated assistant for Indian e-governance services. \n\nI can help you understand requirements, steps, and document needs for various national services like **Income Certificates**, **Birth & Death Certificates**, **Caste Certificates**, **Ration Cards**, **Ayushman Bharat**, **PM Kisan**, and more.\n\n*Feel free to ask me questions in English or Hindi!*",
         timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
       }
     ]);
     setErrorMsg(null);
   };
 
-  // Helper to format/parse simple markdown elements (bold, lists, reminders)
+  // Helper to format/parse simple markdown elements (bold, lists, reminders, links)
   const renderMessageContent = (text: string) => {
     const lines = text.split("\n");
     return lines.map((line, idx) => {
@@ -373,7 +396,7 @@ export default function ChatInterface({ initialPrompt, onClearPrompt, language =
         return (
           <div key={idx} className="flex items-start gap-2 my-1 pl-4">
             <span className="text-emerald-500 font-bold shrink-0">•</span>
-            <span className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">{parseBoldText(content)}</span>
+            <span className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">{parseLinksAndFormatting(content)}</span>
           </div>
         );
       }
@@ -387,7 +410,7 @@ export default function ChatInterface({ initialPrompt, onClearPrompt, language =
         return (
           <div key={idx} className="flex items-start gap-2.5 my-1.5 pl-4">
             <span className="text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 rounded-full w-5 h-5 flex items-center justify-center shrink-0">{num}</span>
-            <span className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">{parseBoldText(content)}</span>
+            <span className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">{parseLinksAndFormatting(content)}</span>
           </div>
         );
       }
@@ -408,7 +431,7 @@ export default function ChatInterface({ initialPrompt, onClearPrompt, language =
         return (
           <div key={idx} className="bg-amber-50 dark:bg-amber-950/20 border border-amber-200/60 dark:border-amber-900/40 rounded-lg p-3 my-3 text-xs text-amber-900 dark:text-amber-400 flex gap-2.5">
             <Info className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
-            <p className="leading-relaxed font-medium">{parseBoldText(trimmed)}</p>
+            <p className="leading-relaxed font-medium">{parseLinksAndFormatting(trimmed)}</p>
           </div>
         );
       }
@@ -420,10 +443,58 @@ export default function ChatInterface({ initialPrompt, onClearPrompt, language =
 
       return (
         <p key={idx} className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed my-1">
-          {parseBoldText(line)}
+          {parseLinksAndFormatting(line)}
         </p>
       );
     });
+  };
+
+  // Helper to format/parse simple markdown elements (bold, lists, reminders, and links)
+  const parseLinksAndFormatting = (text: string): React.ReactNode => {
+    // Regex to match markdown links: [text](url)
+    const linkRegex = /\[(.*?)\]\((.*?)\)/g;
+    
+    const parts: React.ReactNode[] = [];
+    let lastIndex = 0;
+    let match;
+    
+    linkRegex.lastIndex = 0;
+    
+    while ((match = linkRegex.exec(text)) !== null) {
+      const matchIndex = match.index;
+      
+      if (matchIndex > lastIndex) {
+        const subtext = text.substring(lastIndex, matchIndex);
+        parts.push(<span key={`text-${lastIndex}`}>{parseBoldText(subtext)}</span>);
+      }
+      
+      const label = match[1];
+      const url = match[2];
+      parts.push(
+        <a 
+          key={`link-${matchIndex}`} 
+          href={url} 
+          target="_blank" 
+          rel="noopener noreferrer" 
+          className="text-emerald-600 dark:text-emerald-400 hover:underline font-semibold inline-flex items-center gap-0.5"
+        >
+          {label}
+        </a>
+      );
+      
+      lastIndex = linkRegex.lastIndex;
+    }
+    
+    if (lastIndex < text.length) {
+      const subtext = text.substring(lastIndex);
+      parts.push(<span key={`text-${lastIndex}`}>{parseBoldText(subtext)}</span>);
+    }
+    
+    if (parts.length === 0) {
+      return parseBoldText(text);
+    }
+    
+    return <>{parts}</>;
   };
 
   // Replace double asterisks with bold tags
@@ -463,6 +534,41 @@ export default function ChatInterface({ initialPrompt, onClearPrompt, language =
               <Languages className="w-3 h-3" /> {t.chatHeaderSubtitle}
             </p>
           </div>
+        </div>
+
+        <div className="flex items-center gap-1 ml-auto mr-2 shrink-0">
+          <label htmlFor="chat-state-select" className="text-[10px] sm:text-xs font-bold text-slate-400 dark:text-slate-500 flex items-center gap-1 shrink-0">
+            <span>📍</span>
+            <span className="hidden xs:inline">{language === "hi" ? "राज्य:" : "Select State:"}</span>
+          </label>
+          <select
+            id="chat-state-select"
+            value={selectedState}
+            onChange={(e) => {
+              const val = e.target.value;
+              setSelectedState(val);
+              localStorage.setItem("seva_selected_state", val);
+              // Dispatch storage event to sync with other mounted components
+              window.dispatchEvent(new Event("storage"));
+              if (onNotify) {
+                const stateObj = STATE_OPTIONS.find(st => st.id === val);
+                const stateName = stateObj ? (language === "hi" ? stateObj.name.hi : stateObj.name.en) : val;
+                onNotify(
+                  language === "hi"
+                    ? `राज्य बदलकर ${stateName} कर दिया गया है`
+                    : `State changed to ${stateName}`,
+                  "success"
+                );
+              }
+            }}
+            className="px-2 py-1 text-xs font-semibold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 rounded-lg focus:outline-hidden focus:ring-1 focus:ring-emerald-500 h-8 cursor-pointer shadow-3xs max-w-[100px] xs:max-w-[130px] sm:max-w-[160px] truncate"
+          >
+            {STATE_OPTIONS.map((st) => (
+              <option key={st.id} value={st.id}>
+                {language === "hi" ? st.name.hi : st.name.en}
+              </option>
+            ))}
+          </select>
         </div>
 
         <button

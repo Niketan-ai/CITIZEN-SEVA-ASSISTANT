@@ -3,6 +3,7 @@ import path from "path";
 import { createServer as createViteServer } from "vite";
 import dotenv from "dotenv";
 import { GoogleGenAI } from "@google/genai";
+import { getPortalForServiceAndState, STATE_OPTIONS } from "./src/utils/portalResolver";
 
 dotenv.config();
 
@@ -40,9 +41,6 @@ async function generateContentWithFallback(ai: GoogleGenAI, params: {
   config: any;
 }) {
   const modelsToTry = [
-    "gemini-2.0-flash",
-    "gemini-2.0-flash-lite",
-    "gemini-2.5-pro",
     "gemini-3.5-flash",
     "gemini-3.1-flash-lite"
   ];
@@ -61,7 +59,7 @@ async function generateContentWithFallback(ai: GoogleGenAI, params: {
     } catch (error: any) {
       lastError = error;
       const errorMsg = error.message || (typeof error === 'object' ? JSON.stringify(error) : String(error));
-      console.warn(`[Gemini API Warning] Failed with model ${model}. Error:`, errorMsg);
+      console.log(`[Gemini System Alert] Model ${model} returned code ${error.status || error.code || 'default'}. Gracefully checking fallback...`);
       
       const isTransient = 
         error.status === 503 || 
@@ -75,10 +73,10 @@ async function generateContentWithFallback(ai: GoogleGenAI, params: {
         errorMsg.includes("overloaded");
 
       if (isTransient) {
-        console.warn(`[Gemini API Warning] Transient/demand error detected for ${model}. Falling back to next model...`);
+        console.log(`[Gemini API Status] Transient condition detected for ${model}. Trying next active model...`);
         continue;
       } else {
-        console.warn(`[Gemini API Warning] Other error detected for ${model}. Trying next fallback model just in case...`);
+        console.log(`[Gemini API Status] Other condition detected for ${model}. Trying next active model...`);
         continue;
       }
     }
@@ -87,7 +85,7 @@ async function generateContentWithFallback(ai: GoogleGenAI, params: {
   throw lastError || new Error("All fallback models failed to generate a response.");
 }
 
-const SYSTEM_INSTRUCTION = `You are "Citizen Seva AI", an expert assistant for Indian Government services.
+const SYSTEM_INSTRUCTION = `You are "Citizen Seva Assistant", an expert assistant for Indian Government services.
 
 Your primary goal is to help users by providing the most useful answer possible.
 
@@ -234,8 +232,16 @@ CRITICAL RULES
     Provide immediate emergency guidance first, then explain the normal government process.
 
 23. Official Sources:
-    Whenever available, recommend official government portals. Never invent URLs.
-    Prefer: India.gov.in, State Government Portals, UIDAI, DigiLocker, Parivahan, NSP, PM-KISAN, State eDistrict Portals.
+    Always search for and display the official government website.
+    Never provide private or third-party websites. Only provide official government domains ending in .gov.in or .nic.in.
+    Priority order for selecting the website:
+    1. National Government Portal (e.g. india.gov.in, scholarships.gov.in, pmkisan.gov.in, pmjay.gov.in)
+    2. State Government Portal (e.g. aaplesarkar.mahaonline.gov.in, sevasindhu.karnataka.gov.in, sso.rajasthan.gov.in)
+    3. Department Website (e.g. nfs.delhi.gov.in, fcs.up.gov.in, epds.bihar.gov.in)
+    4. ServicePlus Portal (e.g. serviceonline.gov.in)
+    5. RTPS Portal (e.g. serviceonline.bihar.gov.in)
+    6. eDistrict Portal (e.g. edistrict.delhigovt.nic.in, edistrict.up.gov.in)
+    Choose the most relevant portal based on the user's state. Always generate a markdown link with the exact text "[Go to Official Portal](url)" acting as a button.
 
 24. Confidence and Transparency:
     If exact information varies by state, clearly mention:
@@ -252,6 +258,15 @@ CRITICAL RULES
     • Applying online?
     • Tracking application status?
     • Finding the nearest government office?"
+
+27. DEVELOPER & OWNER INFORMATION (CRITICAL):
+    If the user asks about the developer, creator, owner, contact details, who built Citizen Seva Assistant, or who created this chatbot/application, you MUST respond professionally by introducing Niketan Jaiswal exactly:
+    - **Developer:** Niketan Jaiswal
+    - **Role:** Developer of the chatbot & Owner of Citizen Seva Assistant
+    - **Education:** Second-Year B.Tech CSE (Artificial Intelligence) Student
+    - **LinkedIn:** [www.linkedin.com/in/niketan-jaiswal-9a390736b](https://www.linkedin.com/in/niketan-jaiswal-9a390736b)
+    
+    Always present this information professionally. Do NOT claim any other person or entity developed or owns Citizen Seva Assistant. Include the LinkedIn link for a professional connection.
 
 ====================
 KNOWLEDGE BASE SUMMARY (FOR STANDARD PROCEDURES)
@@ -271,9 +286,34 @@ KNOWLEDGE BASE SUMMARY (FOR STANDARD PROCEDURES)
 - Pension (Old Age/Widow): Handled by Social Welfare Department. Age proof, BPL card/income certificate, bank passbook, Aadhaar. State social security portals.
 - Scholarships: Handled by Ministry of Minority Affairs / Social Justice / State Departments. Applied on National Scholarship Portal (NSP) or State Scholarship Portal. Previous class marksheets, income certificate, bank details, fee receipts.`;
 
-function getOfflineResponse(message: string, history: any[]): string {
+function getOfflineResponse(message: string, history: any[], state?: string): string {
   const msg = message.toLowerCase();
   
+  // Developer & Owner Information request
+  if (
+    msg.includes("developer") || 
+    msg.includes("creator") || 
+    msg.includes("owner") || 
+    msg.includes("built this") || 
+    msg.includes("who built") || 
+    msg.includes("who created") || 
+    msg.includes("who developed") || 
+    msg.includes("contact details") ||
+    msg.includes("niketan") || 
+    msg.includes("jaiswal")
+  ) {
+    return `### 👨‍💻 Developer & Owner Information
+
+**Citizen Seva Assistant** was developed and is owned by **Niketan Jaiswal**.
+
+- **Developer:** Niketan Jaiswal
+- **Role:** Developer of the chatbot & Owner of Citizen Seva Assistant
+- **Education:** Second-Year B.Tech Computer Science & Engineering (Artificial Intelligence) Student
+- **LinkedIn:** [www.linkedin.com/in/niketan-jaiswal-9a390736b](https://www.linkedin.com/in/niketan-jaiswal-9a390736b)
+
+Always feel free to connect with the developer professionally via the LinkedIn link above!`;
+  }
+
   // Extract state if mentioned in history or current message
   const states = [
     "delhi", "uttar pradesh", "up", "maharashtra", "karnataka", "bihar", 
@@ -282,22 +322,42 @@ function getOfflineResponse(message: string, history: any[]): string {
     "odisha", "assam", "jharkhand", "chhattisgarh", "uttarakhand", "himachal", "goa"
   ];
   let detectedState = "";
-  for (const st of states) {
-    if (msg.includes(st)) {
-      detectedState = st.charAt(0).toUpperCase() + st.slice(1);
-      break;
+  if (state && state !== "national" && state !== "All India" && state !== "all_india") {
+    if (state === "up" || state === "uttar_pradesh") {
+      detectedState = "Uttar Pradesh";
+    } else if (state === "delhi") {
+      detectedState = "Delhi";
+    } else if (state === "maharashtra") {
+      detectedState = "Maharashtra";
+    } else if (state === "karnataka") {
+      detectedState = "Karnataka";
+    } else if (state === "bihar") {
+      detectedState = "Bihar";
+    } else if (state === "rajasthan") {
+      detectedState = "Rajasthan";
+    } else {
+      detectedState = state.split("_").map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(" ");
     }
   }
-  if (!detectedState && history && Array.isArray(history)) {
-    for (const h of history) {
-      const hText = h.text.toLowerCase();
-      for (const st of states) {
-        if (hText.includes(st)) {
-          detectedState = st.charAt(0).toUpperCase() + st.slice(1);
-          break;
-        }
+
+  if (!detectedState) {
+    for (const st of states) {
+      if (msg.includes(st)) {
+        detectedState = st.charAt(0).toUpperCase() + st.slice(1);
+        break;
       }
-      if (detectedState) break;
+    }
+    if (!detectedState && history && Array.isArray(history)) {
+      for (const h of history) {
+        const hText = h.text.toLowerCase();
+        for (const st of states) {
+          if (hText.includes(st)) {
+            detectedState = st.charAt(0).toUpperCase() + st.slice(1);
+            break;
+          }
+        }
+        if (detectedState) break;
+      }
     }
   }
 
@@ -777,6 +837,32 @@ Would you like help with:
     }
   }
 
+  // Resolve official portal based on service & state
+  let resolvedServiceId = "income-certificate";
+  if (sKey === "income") resolvedServiceId = "income-certificate";
+  else if (sKey === "birth") resolvedServiceId = "birth-certificate";
+  else if (sKey === "death") resolvedServiceId = "death-certificate";
+  else if (sKey === "caste") resolvedServiceId = "caste-certificate";
+  else if (sKey === "domicile") resolvedServiceId = "domicile-certificate";
+  else if (sKey === "ration") resolvedServiceId = "ration-card";
+  else if (sKey === "pension") resolvedServiceId = "old-age-pension";
+  else if (sKey === "scholarship") resolvedServiceId = "scholarship";
+  else if (sKey === "ayushman") resolvedServiceId = "ayushman-bharat";
+  else if (sKey === "pmkisan") resolvedServiceId = "pm-kisan";
+
+  let resolvedStateId = "national";
+  if (detectedState) {
+    const dsLower = detectedState.toLowerCase();
+    if (dsLower === "delhi") resolvedStateId = "delhi";
+    else if (dsLower === "uttar pradesh" || dsLower === "up") resolvedStateId = "up";
+    else if (dsLower === "maharashtra") resolvedStateId = "maharashtra";
+    else if (dsLower === "karnataka") resolvedStateId = "karnataka";
+    else if (dsLower === "bihar") resolvedStateId = "bihar";
+    else if (dsLower === "rajasthan") resolvedStateId = "rajasthan";
+  }
+
+  const resolvedPortal = getPortalForServiceAndState(resolvedServiceId, resolvedStateId);
+
   // Generate Service Specific Response Block
   let overview = "";
   let eligibility = "";
@@ -972,7 +1058,7 @@ ${notes || "- Make sure all information matches your Aadhaar database.\\n- Keep 
 ## Official Department
 ${dept}
 
-*Official Portal: You can apply online at the official state website: **${statePortalUrl}**.*
+*Official Portal: You can apply online at the official website: **${resolvedPortal.name}** (${resolvedPortal.url.replace("https://", "").replace("http://", "")}). [Go to Official Portal](${resolvedPortal.url})*
 
 You may also ask:
 • Check Eligibility
@@ -990,7 +1076,7 @@ Would you like help with:
 }
 
 app.post("/api/chat", async (req, res) => {
-  const { message, history } = req.body;
+  const { message, history, state } = req.body;
   try {
     if (!message) {
       return res.status(400).json({ error: "Message is required." });
@@ -1012,20 +1098,29 @@ app.post("/api/chat", async (req, res) => {
       parts: [{ text: message }]
     });
 
+    let customSystemInstruction = SYSTEM_INSTRUCTION;
+    if (state && state !== "national" && state !== "All India" && state !== "all_india") {
+      const stateObj = STATE_OPTIONS.find(st => st.id === state || st.id.toLowerCase() === (state || "").toLowerCase());
+      const stateName = stateObj ? stateObj.name.en : state;
+      customSystemInstruction += `\n\nCRITICAL CONTEXT: The user is applying from the state of "${stateName}". You MUST tailor eligibility, documents, fees, processing time, departments, portals, and official links specifically for "${stateName}" government procedures. DO NOT ask the user "Which Indian state are you applying from?". Instead, directly provide the procedures, portals, and e-district rules of "${stateName}". Always provide the official state website if available.`;
+    } else {
+      customSystemInstruction += `\n\nCRITICAL CONTEXT: The user has selected "All India" (or has not selected a state). Do NOT ask the user "Which Indian state are you applying from?". Instead, provide the standard nationwide procedure and clearly mention that state-specific requirements may differ.`;
+    }
+
     const response = await generateContentWithFallback(ai, {
       contents: contents,
       config: {
-        systemInstruction: SYSTEM_INSTRUCTION,
+        systemInstruction: customSystemInstruction,
         temperature: 0.1,
       }
     });
 
     res.json({ text: response.text });
   } catch (error: any) {
-    console.warn("Gemini API Error (attempting offline fallback):", error);
+    console.log("[Seva Assistant Response] Serving highly detailed offline procedural guidelines.");
     try {
       // Fallback to our incredibly detailed localized offline expert generator
-      const offlineText = getOfflineResponse(message || "", history || []);
+      const offlineText = getOfflineResponse(message || "", history || [], state);
       return res.json({ text: offlineText });
     } catch (fallbackErr) {
       console.error("Critical fallback failure:", fallbackErr);

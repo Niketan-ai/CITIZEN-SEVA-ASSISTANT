@@ -144,6 +144,8 @@ export default function App() {
             </div>
           </div>
 
+
+
           {/* Centered Tab Navigation - Expanded to fill screen on mobile, regular on desktop */}
           <div className="w-full md:w-auto flex justify-center">
             <div className="flex bg-slate-100/85 dark:bg-slate-950 p-1 rounded-xl border border-slate-200/50 dark:border-slate-800/80 w-full sm:w-auto">
@@ -194,6 +196,8 @@ export default function App() {
           {/* Right Action Widgets for Desktop only */}
           <div className="hidden md:flex items-center gap-2">
             
+
+
             {/* Highly accessible bilingual switcher */}
             <button
               id="language-switcher-btn"

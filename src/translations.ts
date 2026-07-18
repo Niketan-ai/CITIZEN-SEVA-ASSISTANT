@@ -10,12 +10,12 @@ export interface ServiceTranslation {
 export const TRANSLATIONS = {
   en: {
     // Header & Tabs
-    appTitle: "Citizen Seva AI",
+    appTitle: "Citizen Seva Assistant",
     appSubtitle: "National E-Governance Information Portal",
     tabExplorer: "Browse Services",
     tabExplorerShort: "Services",
-    tabChat: "Ask Seva AI",
-    tabChatShort: "Ask AI",
+    tabChat: "Ask Seva Assistant",
+    tabChatShort: "Ask Assistant",
     tabTracker: "Tracker & History",
     tabTrackerShort: "Tracker",
     officialPortalLabel: "india.gov.in",
@@ -28,14 +28,14 @@ export const TRANSLATIONS = {
 
     // Disclaimers & Notices
     disclaimerTitle: "Service Disclaimer & National Portals:",
-    disclaimerDesc: "Citizen Seva AI compiles information from respective official state and national platforms including the e-District network, the National Scholarship Portal, PM-Kisan portal, and municipal corporations. Documents, application fees, registration workflows, and official processing times vary from state to state. Always consult state-specific portals for the absolute latest updates and final physical submissions.",
+    disclaimerDesc: "Citizen Seva Assistant compiles information from respective official state and national platforms including the e-District network, the National Scholarship Portal, PM-Kisan portal, and municipal corporations. Documents, application fees, registration workflows, and official processing times vary from state to state. Always consult state-specific portals for the absolute latest updates and final physical submissions.",
     importantNoticeTitle: "Important State-wise Notice:",
     importantNoticeDesc: "Requirements, fees, and processing times vary across different Indian States & Union Territories. Always refer to your official regional state portal for local verification and up-to-date regional instructions.",
     liveApiSyncTitle: "Live API Dispatch Sync Info:",
     liveApiSyncDesc: "This simulated tracker mirrors real-time e-District workflow steps. You can advance this process manually using the assessment action below to test notifications and system flow.",
 
     // Footer
-    footerCopyright: "© 2026 Citizen Seva AI. Designed for simpler citizen access.",
+    footerCopyright: "© 2026 Citizen Seva Assistant. Designed for simpler citizen access.",
     footerNationalPortal: "National Portal of India",
 
     // Service Explorer UI
@@ -56,11 +56,11 @@ export const TRANSLATIONS = {
     toastConsulting: "Consulting guidelines for {serviceName}",
 
     // Chat Interface UI
-    chatHeaderTitle: "Citizen Seva AI",
+    chatHeaderTitle: "Citizen Seva Assistant",
     chatHeaderSubtitle: "Eng / Hindi Support Active",
     chatResetBtn: "Reset",
     chatConsultingMessage: "Consulting government guidelines...",
-    chatInputPlaceholder: "Ask Citizen Seva AI (English or हिन्दी)...",
+    chatInputPlaceholder: "Ask Citizen Seva Assistant (English or हिन्दी)...",
     chatInputListening: "Listening... Speak now!",
     chatSendBtn: "Send",
     chatMicTitleStop: "Stop listening",
@@ -69,7 +69,7 @@ export const TRANSLATIONS = {
     chatShareBtnTitle: "Share this information",
     chatShareSuccessToast: "Service details shared successfully!",
     chatShareCopiedToast: "Copied service information to clipboard!",
-    chatWelcomeMessage: "Namaste! I am your Citizen Seva AI Companion. I can help you understand requirements, documents, and application steps for Indian government services.\n\n**Feel free to ask me questions like:**\n* \"How do I apply for an Income Certificate?\"\n* \"जन्म प्रमाण पत्र के लिए क्या आवश्यक दस्तावेज हैं?\"\n* \"What is the scholarship registration process?\"\n\nYou can ask in English, Hindi, or Hinglish! Use the microphone button to speak your query, or click the Speak button on any reply to hear it aloud.",
+    chatWelcomeMessage: "Namaste! I am your Citizen Seva Assistant Companion. I can help you understand requirements, documents, and application steps for Indian government services.\n\n**Feel free to ask me questions like:**\n* \"How do I apply for an Income Certificate?\"\n* \"जन्म प्रमाण पत्र के लिए क्या आवश्यक दस्तावेज हैं?\"\n* \"What is the scholarship registration process?\"\n\nYou can ask in English, Hindi, or Hinglish! Use the microphone button to speak your query, or click the Speak button on any reply to hear it aloud.",
 
     // Tracker UI
     trackTitle: "Track Application Status",
@@ -114,11 +114,11 @@ export const TRANSLATIONS = {
   },
   hi: {
     // Header & Tabs
-    appTitle: "सिटीजन सेवा एआई",
+    appTitle: "सिटीजन सेवा असिस्टेंट",
     appSubtitle: "राष्ट्रीय ई-गवर्नेंस सूचना पोर्टल",
     tabExplorer: "सेवाएं खोजें",
     tabExplorerShort: "सेवाएं",
-    tabChat: "सेवा एआई से पूछें",
+    tabChat: "सेवा असिस्टेंट से पूछें",
     tabChatShort: "पूछें",
     tabTracker: "ट्रैकर और इतिहास",
     tabTrackerShort: "ट्रैकर",
@@ -132,14 +132,14 @@ export const TRANSLATIONS = {
 
     // Disclaimers & Notices
     disclaimerTitle: "सेवा अस्वीकरण और राष्ट्रीय पोर्टल:",
-    disclaimerDesc: "सिटीजन सेवा एआई ई-डिस्ट्रिक्ट नेटवर्क, राष्ट्रीय छात्रवृत्ति पोर्टल, पीएम-किसान पोर्टल और नगर निगमों सहित संबंधित आधिकारिक राज्य और राष्ट्रीय प्लेटफार्मों से जानकारी संकलित करता है। दस्तावेज, आवेदन शुल्क, पंजीकरण वर्कफ्लो और आधिकारिक प्रसंस्करण समय अलग-अलग राज्यों में भिन्न होते हैं। हमेशा नवीनतम अपडेट और अंतिम भौतिक सबमिशन के लिए राज्य-विशिष्ट पोर्टलों से परामर्श करें।",
+    disclaimerDesc: "सिटीजन सेवा असिस्टेंट ई-डिस्ट्रिक्ट नेटवर्क, राष्ट्रीय छात्रवृत्ति पोर्टल, पीएम-किसान पोर्टल और नगर निगमों सहित संबंधित आधिकारिक राज्य और राष्ट्रीय प्लेटफार्मों से जानकारी संकलित करता है। दस्तावेज, आवेदन शुल्क, पंजीकरण वर्कफ्लो और आधिकारिक प्रसंस्करण समय अलग-अलग राज्यों में भिन्न होते हैं। हमेशा नवीनतम अपडेट और अंतिम भौतिक सबमिशन के लिए राज्य-विशिष्ट पोर्टलों से परामर्श करें।",
     importantNoticeTitle: "महत्वपूर्ण राज्य-वार सूचना:",
     importantNoticeDesc: "आवश्यकताएं, शुल्क और प्रसंस्करण समय विभिन्न भारतीय राज्यों और केंद्र शासित प्रदेशों में भिन्न होते हैं। स्थानीय सत्यापन और अद्यतन क्षेत्रीय निर्देशों के लिए हमेशा अपने आधिकारिक क्षेत्रीय राज्य पोर्टल को देखें।",
     liveApiSyncTitle: "लाइव एपीआई डिस्पैच सिंक जानकारी:",
     liveApiSyncDesc: "यह सिम्युलेटेड ट्रैकर वास्तविक समय के ई-डिस्ट्रिक्ट वर्कफ्लो चरणों को दर्शाता है। आप सूचनाओं और सिस्टम प्रवाह का परीक्षण करने के लिए नीचे दिए गए मूल्यांकन कार्य का उपयोग करके इस प्रक्रिया को मैन्युअल रूप से आगे बढ़ा सकते हैं।",
 
     // Footer
-    footerCopyright: "© 2026 सिटीजन सेवा एआई। नागरिकों की आसान पहुंच के लिए डिज़ाइन किया गया।",
+    footerCopyright: "© 2026 सिटीजन सेवा असिस्टेंट। नागरिकों की आसान पहुंच के लिए डिज़ाइन किया गया।",
     footerNationalPortal: "भारत का राष्ट्रीय पोर्टल",
 
     // Service Explorer UI
@@ -160,11 +160,11 @@ export const TRANSLATIONS = {
     toastConsulting: "{serviceName} के दिशानिर्देशों को देखा जा रहा है",
 
     // Chat Interface UI
-    chatHeaderTitle: "सिटीजन सेवा एआई",
+    chatHeaderTitle: "सिटीजन सेवा असिस्टेंट",
     chatHeaderSubtitle: "अंग्रेजी / हिंदी सहायता सक्रिय",
     chatResetBtn: "रीसेट करें",
     chatConsultingMessage: "सरकारी दिशानिर्देशों से परामर्श लिया जा रहा है...",
-    chatInputPlaceholder: "सिटीजन सेवा एआई से पूछें (English या हिन्दी)...",
+    chatInputPlaceholder: "सिटीजन सेवा असिस्टेंट से पूछें (English या हिन्दी)...",
     chatInputListening: "सुन रहा हूँ... अब बोलें!",
     chatSendBtn: "भेजें",
     chatMicTitleStop: "सुनना बंद करें",
@@ -173,7 +173,7 @@ export const TRANSLATIONS = {
     chatShareBtnTitle: "यह जानकारी साझा करें",
     chatShareSuccessToast: "सेवा विवरण सफलतापूर्वक साझा किया गया!",
     chatShareCopiedToast: "सेवा की जानकारी क्लिपबोर्ड पर कॉपी की गई!",
-    chatWelcomeMessage: "नमस्ते! मैं आपका सिटीजन सेवा एआई साथी हूँ। मैं भारतीय सरकारी सेवाओं के लिए आवश्यकताओं, दस्तावेजों और आवेदन के चरणों को समझने में आपकी मदद कर सकता हूँ।\n\n**मुझसे बेझिझक इस तरह के प्रश्न पूछें:**\n* \"आय प्रमाण पत्र के लिए कैसे आवेदन करें?\"\n* \"जन्म प्रमाण पत्र के लिए क्या आवश्यक दस्तावेज हैं?\"\n* \"What is the scholarship registration process?\"\n\nआप अंग्रेजी, हिंदी या हिंग्लिश में पूछ सकते हैं! अपनी क्वेरी बोलने के लिए माइक्रोफ़ोन बटन का उपयोग करें, या किसी भी उत्तर को जोर से सुनने के लिए 'विवरण सुनें' बटन पर क्लिक करें।",
+    chatWelcomeMessage: "नमस्ते! मैं आपका सिटीजन सेवा असिस्टेंट साथी हूँ। मैं भारतीय सरकारी सेवाओं के लिए आवश्यकताओं, दस्तावेजों और आवेदन के चरणों को समझने में आपकी मदद कर सकता हूँ।\n\n**मुझसे बेझिझक इस तरह के प्रश्न पूछें:**\n* \"आय प्रमाण पत्र के लिए कैसे आवेदन करें?\"\n* \"जन्म प्रमाण पत्र के लिए क्या आवश्यक दस्तावेज हैं?\"\n* \"What is the scholarship registration process?\"\n\nआप अंग्रेजी, हिंदी या हिंग्लिश में पूछ सकते हैं! अपनी क्वेरी बोलने के लिए माइक्रोफ़ोन बटन का उपयोग करें, या किसी भी उत्तर को जोर से सुनने के लिए 'विवरण सुनें' बटन पर क्लिक करें।",
 
     // Tracker UI
     trackTitle: "आवेदन की स्थिति ट्रैक करें",

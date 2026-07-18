@@ -3,6 +3,7 @@ import { INDIAN_SERVICES, ServiceInfo } from "../types";
 import { TRANSLATIONS, SERVICE_TRANSLATIONS } from "../translations";
 import { Search, FileText, Calendar, Compass, ExternalLink, ShieldAlert, CheckCircle2, Volume2, VolumeX } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
+import { getPortalForServiceAndState, STATE_OPTIONS } from "../utils/portalResolver";
 
 interface ServiceExplorerProps {
   onSelectService: (serviceName: string) => void;
@@ -15,6 +16,31 @@ export default function ServiceExplorer({ onSelectService, language = "en" }: Se
   const [selectedCategory, setSelectedCategory] = useState<"all" | "certificates" | "welfare" | "schemes">("all");
   const [activeServiceId, setActiveServiceId] = useState<string | null>("income-certificate");
   const [isSpeaking, setIsSpeaking] = useState(false);
+  const [selectedState, setSelectedState] = useState<string>(() => {
+    return localStorage.getItem("seva_selected_state") || "national";
+  });
+
+  // Sync selected state across components
+  useEffect(() => {
+    const handleStorageChange = () => {
+      const saved = localStorage.getItem("seva_selected_state") || "national";
+      if (saved !== selectedState) {
+        setSelectedState(saved);
+      }
+    };
+    window.addEventListener("storage", handleStorageChange);
+    handleStorageChange();
+    return () => window.removeEventListener("storage", handleStorageChange);
+  }, [selectedState]);
+
+  const [checkedDocs, setCheckedDocs] = useState<Record<string, Record<string, boolean>>>(() => {
+    try {
+      const saved = localStorage.getItem("seva_checked_documents");
+      return saved ? JSON.parse(saved) : {};
+    } catch (e) {
+      return {};
+    }
+  });
 
   const categories = [
     { id: "all", label: t.allServices },
@@ -79,6 +105,10 @@ export default function ServiceExplorer({ onSelectService, language = "en" }: Se
     return translatedServices.find((s) => s.id === activeServiceId) || translatedServices[0];
   }, [translatedServices, activeServiceId]);
 
+  const activePortal = useMemo(() => {
+    return getPortalForServiceAndState(activeService.id, selectedState);
+  }, [activeService.id, selectedState]);
+
   // Read service rules aloud
   const handleToggleSpeak = () => {
     if (!window.speechSynthesis) {
@@ -124,6 +154,29 @@ export default function ServiceExplorer({ onSelectService, language = "en" }: Se
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full pl-10 pr-4 py-3 text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all text-slate-800 dark:text-slate-100 placeholder:text-slate-400 h-11"
             />
+          </div>
+
+          {/* State / Region Selector */}
+          <div className="space-y-1.5">
+            <label htmlFor="state-filter-select" className="block text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+              {language === "hi" ? "अपना राज्य / केंद्र शासित प्रदेश चुनें" : "Select Your State / UT"}
+            </label>
+            <select
+              id="state-filter-select"
+              value={selectedState}
+              onChange={(e) => {
+                const val = e.target.value;
+                setSelectedState(val);
+                localStorage.setItem("seva_selected_state", val);
+              }}
+              className="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg focus:outline-hidden focus:ring-1 focus:ring-emerald-500 text-slate-800 dark:text-slate-100 h-10 cursor-pointer"
+            >
+              {STATE_OPTIONS.map((st) => (
+                <option key={st.id} value={st.id}>
+                  {language === "hi" ? st.name.hi : st.name.en}
+                </option>
+              ))}
+            </select>
           </div>
 
           {/* Categories Tab */}
@@ -261,20 +314,86 @@ export default function ServiceExplorer({ onSelectService, language = "en" }: Se
 
             {/* Content body */}
             <div className="p-4 sm:p-6 space-y-6 flex-1">
-              {/* Required Documents */}
+              {/* Required Documents Checklist */}
               <div>
-                <h5 className="text-xs uppercase font-bold tracking-wider text-slate-400 dark:text-slate-500 mb-3 flex items-center gap-1.5">
-                  <span className="w-1.5 h-3 bg-emerald-600 rounded-full"></span>
-                  {t.requiredDocs}
-                </h5>
-                <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  {activeService.documents.map((doc, idx) => (
-                    <li key={idx} className="flex items-start gap-2 text-sm text-slate-700 dark:text-slate-300 bg-slate-50 dark:bg-slate-950/45 p-2.5 rounded-lg border border-slate-100 dark:border-slate-800/60">
-                      <CheckCircle2 className="h-4 w-4 text-emerald-500 mt-0.5 shrink-0" />
-                      <span>{doc}</span>
-                    </li>
-                  ))}
-                </ul>
+                {(() => {
+                  const serviceId = activeService.id;
+                  const docsList = activeService.documents || [];
+                  const serviceCheckedDocs = checkedDocs[serviceId] || {};
+                  const checkedCount = docsList.filter((doc) => serviceCheckedDocs[doc]).length;
+                  const totalDocsCount = docsList.length;
+                  const completionPercentage = totalDocsCount > 0 ? Math.round((checkedCount / totalDocsCount) * 100) : 0;
+
+                  return (
+                    <>
+                      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
+                        <h5 className="text-xs uppercase font-bold tracking-wider text-slate-400 dark:text-slate-500 flex items-center gap-1.5">
+                          <span className="w-1.5 h-3 bg-emerald-600 rounded-full"></span>
+                          {t.requiredDocs}
+                        </h5>
+                        
+                        {/* Preparedness Score & Completion Percentage */}
+                        <div className="flex items-center gap-3 text-xs">
+                          <span className="font-semibold text-emerald-600 dark:text-emerald-400">
+                            {completionPercentage}% {language === "hi" ? "पूर्ण" : "Complete"}
+                          </span>
+                          <span className="text-slate-300 dark:text-slate-700">|</span>
+                          <span className="font-medium text-slate-600 dark:text-slate-400">
+                            {checkedCount} / {totalDocsCount} {language === "hi" ? "दस्तावेज़ तैयार" : "Documents Ready"}
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Progress Bar */}
+                      <div className="w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full mb-4 overflow-hidden">
+                        <div 
+                          className="h-full bg-emerald-500 rounded-full transition-all duration-300 ease-out"
+                          style={{ width: `${completionPercentage}%` }}
+                        />
+                      </div>
+
+                      {/* Document List as Checkbox Cards */}
+                      <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        {docsList.map((doc, idx) => {
+                          const isChecked = !!serviceCheckedDocs[doc];
+                          return (
+                            <li key={idx}>
+                              <label 
+                                htmlFor={`checkbox-${serviceId}-${idx}`}
+                                className={`flex items-start gap-3 text-sm p-3 rounded-lg border transition-all cursor-pointer select-none h-full ${
+                                  isChecked
+                                    ? "bg-emerald-50/50 dark:bg-emerald-950/10 border-emerald-500/40 text-emerald-900 dark:text-emerald-200"
+                                    : "bg-slate-50 dark:bg-slate-950/45 border-slate-150 dark:border-slate-800/60 text-slate-700 dark:text-slate-300 hover:bg-slate-100/50 dark:hover:bg-slate-800/40"
+                                }`}
+                              >
+                                <input
+                                  type="checkbox"
+                                  id={`checkbox-${serviceId}-${idx}`}
+                                  checked={isChecked}
+                                  onChange={() => {
+                                    const updated = {
+                                      ...checkedDocs,
+                                      [serviceId]: {
+                                        ...(checkedDocs[serviceId] || {}),
+                                        [doc]: !isChecked
+                                      }
+                                    };
+                                    setCheckedDocs(updated);
+                                    localStorage.setItem("seva_checked_documents", JSON.stringify(updated));
+                                  }}
+                                  className="w-4 h-4 rounded-sm border-slate-300 dark:border-slate-700 text-emerald-600 focus:ring-emerald-500 mt-0.5 shrink-0 accent-emerald-600 cursor-pointer"
+                                />
+                                <span className={isChecked ? "line-through text-slate-400 dark:text-slate-500 font-normal" : "font-medium"}>
+                                  {doc}
+                                </span>
+                              </label>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </>
+                  );
+                })()}
               </div>
 
               {/* Steps */}
@@ -315,10 +434,15 @@ export default function ServiceExplorer({ onSelectService, language = "en" }: Se
 
             {/* Footer actions */}
             <div className="bg-slate-50 dark:bg-slate-950 border-t border-slate-100 dark:border-slate-800/80 p-4 sm:px-6 sm:py-4 flex flex-col sm:flex-row gap-4 items-stretch sm:items-center sm:justify-between shrink-0">
-              <div className="flex items-center justify-between sm:justify-start gap-2.5">
-                <span className="text-xs font-semibold text-slate-500">{t.officialPortalText}</span>
-                <span className="text-xs font-mono bg-slate-200/60 dark:bg-slate-800 px-2 py-0.5 rounded text-slate-700 dark:text-slate-300">
-                  {activeService.officialPortal}
+              <div className="flex flex-col sm:flex-row items-start sm:items-center gap-1.5">
+                <div className="flex items-center gap-1.5">
+                  <span className="text-xs font-semibold text-slate-500">{t.officialPortalText}</span>
+                  <span className="text-[10px] font-mono bg-slate-200 dark:bg-slate-800 px-2 py-0.5 rounded text-slate-700 dark:text-slate-300 truncate max-w-[160px] sm:max-w-none">
+                    {activePortal.url.replace("https://", "").replace("http://", "")}
+                  </span>
+                </div>
+                <span className="text-[9px] bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 font-bold uppercase tracking-wider px-2 py-0.5 rounded">
+                  {activePortal.classification}
                 </span>
               </div>
               <div className="flex flex-col sm:flex-row gap-2">
@@ -330,12 +454,13 @@ export default function ServiceExplorer({ onSelectService, language = "en" }: Se
                   {language === "hi" ? "इसके बारे में एआई सहायक से पूछें" : "Ask AI Assistant About This"}
                 </button>
                 <a
-                  href="https://www.india.gov.in"
+                  href={activePortal.url}
                   target="_blank"
                   rel="noreferrer"
-                  className="w-full sm:w-auto px-4 py-2.5 sm:py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-semibold rounded-lg transition-all flex items-center justify-center gap-1.5 min-h-[44px] sm:min-h-0"
+                  id="go-to-official-portal-btn"
+                  className="w-full sm:w-auto px-4 py-2.5 sm:py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg transition-all flex items-center justify-center gap-1.5 min-h-[44px] sm:min-h-0 shadow-xs"
                 >
-                  <span>{t.goToPortal}</span> <ExternalLink className="w-3.5 h-3.5" />
+                  <span>{language === "hi" ? "आधिकारिक पोर्टल पर जाएं" : "Go to Official Portal"}</span> <ExternalLink className="w-3.5 h-3.5" />
                 </a>
               </div>
             </div>
@@ -345,3 +470,4 @@ export default function ServiceExplorer({ onSelectService, language = "en" }: Se
     </div>
   );
 }
+
