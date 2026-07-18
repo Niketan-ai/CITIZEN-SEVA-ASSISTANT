@@ -1,13 +1,13 @@
 import React, { useState, useRef, useEffect } from "react";
 import { ChatMessage, PRESET_PROMPTS } from "../types";
 import { TRANSLATIONS } from "../translations";
-import { Send, Sparkles, Languages, AlertCircle, RefreshCw, Landmark, CheckCircle, Info, Volume2, VolumeX, Mic, MicOff, Share2, Copy, Check } from "lucide-react";
+import { Send, Sparkles, Languages, AlertCircle, RefreshCw, Landmark, CheckCircle, Info, Volume2, VolumeX, Mic, MicOff, Share2, Copy, Check, Play, Pause, Square, RotateCcw } from "lucide-react";
 import { STATE_OPTIONS } from "../utils/portalResolver";
 
 interface ChatInterfaceProps {
   initialPrompt?: string | null;
   onClearPrompt?: () => void;
-  language?: "en" | "hi";
+  language?: "en" | "hi" | "mr";
   onNotify?: (text: string, type: "success" | "info" | "warning") => void;
 }
 
@@ -60,7 +60,22 @@ export default function ChatInterface({ initialPrompt, onClearPrompt, language =
   const [lastSentText, setLastSentText] = useState<string | null>(null);
 
   // Voice Speech states
-  const [speakingMsgId, setSpeakingMsgId] = useState<string | null>(null);
+  const [speechState, setSpeechState] = useState<{
+    msgId: string | null;
+    status: "idle" | "playing" | "paused";
+  }>({ msgId: null, status: "idle" });
+
+  const [isVoiceManuallyEnabled, setIsVoiceManuallyEnabled] = useState<boolean>(() => {
+    return sessionStorage.getItem("seva_voice_manually_enabled") === "true";
+  });
+
+  const [wasLastInputVoice, setWasLastInputVoice] = useState<boolean>(false);
+
+  const [isVoiceOutputEnabled, setIsVoiceOutputEnabled] = useState<boolean>(() => {
+    const saved = sessionStorage.getItem("seva_voice_output_enabled");
+    return saved !== null ? saved === "true" : false;
+  });
+
   const [isListening, setIsListening] = useState(false);
   const recognitionRef = useRef<any>(null);
 
@@ -163,12 +178,177 @@ export default function ChatInterface({ initialPrompt, onClearPrompt, language =
     };
   }, []);
 
-  const handleSendMessage = async (textToSend: string) => {
+  const handleToggleVoiceOutput = () => {
+    const nextVal = !isVoiceOutputEnabled;
+    setIsVoiceOutputEnabled(nextVal);
+    setIsVoiceManuallyEnabled(nextVal);
+    sessionStorage.setItem("seva_voice_output_enabled", nextVal ? "true" : "false");
+    sessionStorage.setItem("seva_voice_manually_enabled", nextVal ? "true" : "false");
+
+    if (!nextVal && window.speechSynthesis) {
+      window.speechSynthesis.cancel();
+      setSpeechState({ msgId: null, status: "idle" });
+    }
+
+    if (onNotify) {
+      onNotify(
+        language === "hi"
+          ? (nextVal ? "वॉयस आउटपुट चालू किया गया" : "वॉयस आउटपुट बंद किया गया")
+          : language === "mr"
+          ? (nextVal ? "आवाज आउटपुट सुरू केला" : "आवाज आउटपुट बंद केला")
+          : (nextVal ? "Voice output enabled" : "Voice output muted"),
+        "info"
+      );
+    }
+  };
+
+  const prepareTextForSpeaking = (text: string): { speechText: string; summarySpeechText: string } => {
+    // Clean markdown and formatting characters
+    let clean = text
+      .replace(/\*\*/g, "") // Bold
+      .replace(/\*/g, "")   // Italic
+      .replace(/__+/g, "")  // Lines
+      .replace(/###?\s+/g, "") // Headings
+      .replace(/`[^`]+`/g, (m) => m.replace(/`/g, "")) // Inline code blocks
+      .replace(/🙏/g, "Namaste")
+      .trim();
+
+    // Adjust common abbreviations for better Indian English / Hindi / Marathi TTS pronunciation
+    const pronunciationMap: { search: RegExp; replace: string }[] = [
+      { search: /PM-JAY/gi, replace: "P M Jay" },
+      { search: /PMJAY/gi, replace: "P M Jay" },
+      { search: /PM-Kisan/gi, replace: "P M Kisan" },
+      { search: /PM Kisan/gi, replace: "P M Kisan" },
+      { search: /e-District/gi, replace: "e district" },
+      { search: /e-KYC/gi, replace: "e K Y C" },
+      { search: /IFSC/gi, replace: "I F S C" },
+      { search: /SDM/gi, replace: "S D M" },
+      { search: /Aadhaar/gi, replace: "Aadhaar" },
+      { search: /CSC/g, replace: "C S C" },
+      { search: /NSP/g, replace: "N S P" },
+      { search: /OTP/g, replace: "O T P" }
+    ];
+
+    pronunciationMap.forEach((p) => {
+      clean = clean.replace(p.search, p.replace);
+    });
+
+    // Formatting bullets and numbers to sound natural and conversational
+    clean = clean
+      .replace(/^\s*-\s+/gm, " Point. ")
+      .replace(/^\s*\d+\.\s+/gm, (match) => ` Step ${match.trim()} `)
+      .replace(/\n+/g, ". "); // Add natural pauses on newlines
+
+    // Create a concise summary for speech when the response is long
+    if (clean.length > 350) {
+      const segments = clean.split(/[.।]/);
+      const mainSummary = segments.slice(0, 2).map(s => s.trim()).filter(Boolean).join(". ");
+      
+      let speechSummary = "";
+      if (language === "hi") {
+        speechSummary = `मुख्य बिंदुओं का सारांश इस प्रकार है: ${mainSummary}। अब विस्तृत जानकारी इस प्रकार है: ${clean}`;
+      } else if (language === "mr") {
+        speechSummary = `मुख्य मुद्द्यांचा सारांश खालीलप्रमाणे आहे: ${mainSummary}। आता सविस्तर माहिती खालीलप्रमाणे आहे: ${clean}`;
+      } else {
+        speechSummary = `Here is a summary of the key points: ${mainSummary}. Now, here are the detailed points: ${clean}`;
+      }
+      return { speechText: clean, summarySpeechText: speechSummary };
+    }
+
+    return { speechText: clean, summarySpeechText: clean };
+  };
+
+  const handlePlaySpeech = (msgId: string, textToSpeak: string) => {
+    if (!window.speechSynthesis) {
+      alert("Text-to-speech is not supported in your browser.");
+      return;
+    }
+
+    window.speechSynthesis.cancel();
+
+    const { summarySpeechText } = prepareTextForSpeaking(textToSpeak);
+    const utterance = new SpeechSynthesisUtterance(summarySpeechText);
+
+    if (language === "hi") {
+      utterance.lang = "hi-IN";
+    } else if (language === "mr") {
+      utterance.lang = "mr-IN";
+    } else {
+      utterance.lang = "en-IN";
+    }
+
+    // Set natural rate and pitch for Indian pronunciation accent
+    utterance.rate = 0.92;
+    utterance.pitch = 1.0;
+
+    utterance.onstart = () => {
+      setSpeechState({ msgId, status: "playing" });
+    };
+
+    utterance.onend = () => {
+      setSpeechState({ msgId: null, status: "idle" });
+    };
+
+    utterance.onerror = (e) => {
+      if (e.error === "interrupted" || e.error === "canceled") {
+        console.warn("SpeechSynthesisUtterance info:", e.error);
+      } else {
+        console.error("SpeechSynthesisUtterance error:", e);
+      }
+      setSpeechState({ msgId: null, status: "idle" });
+    };
+
+    setSpeechState({ msgId, status: "playing" });
+    window.speechSynthesis.speak(utterance);
+  };
+
+  const handlePauseSpeech = () => {
+    if (window.speechSynthesis) {
+      window.speechSynthesis.pause();
+      setSpeechState((prev) => ({ ...prev, status: "paused" }));
+    }
+  };
+
+  const handleResumeSpeech = () => {
+    if (window.speechSynthesis) {
+      window.speechSynthesis.resume();
+      setSpeechState((prev) => ({ ...prev, status: "playing" }));
+    }
+  };
+
+  const handleStopSpeech = () => {
+    if (window.speechSynthesis) {
+      window.speechSynthesis.cancel();
+    }
+    setSpeechState({ msgId: null, status: "idle" });
+  };
+
+  const handleSendMessage = async (textToSend: string, isVoiceInput: boolean = false) => {
     const trimmed = textToSend.trim();
     if (!trimmed) return;
 
     // Save message for retry functionality
     setLastSentText(trimmed);
+
+    // Cancel any active speech when a new message is sent
+    if (window.speechSynthesis) {
+      window.speechSynthesis.cancel();
+    }
+    setSpeechState({ msgId: null, status: "idle" });
+
+    // Handle user's input voice vs typing mode preference
+    if (isVoiceInput) {
+      setWasLastInputVoice(true);
+      setIsVoiceOutputEnabled(true);
+      sessionStorage.setItem("seva_voice_output_enabled", "true");
+    } else {
+      setWasLastInputVoice(false);
+      // Switch back to text-only if user types, unless they manually turned on Voice Mode
+      if (!isVoiceManuallyEnabled) {
+        setIsVoiceOutputEnabled(false);
+        sessionStorage.setItem("seva_voice_output_enabled", "false");
+      }
+    }
 
     // Add user message
     const userMsg: ChatMessage = {
@@ -208,52 +388,20 @@ export default function ChatInterface({ initialPrompt, onClearPrompt, language =
       };
 
       setMessages((prev) => [...prev, botMsg]);
+
+      // If voice output is enabled (either via voice input or manually), play it automatically
+      const currentVoiceEnabled = isVoiceInput || isVoiceManuallyEnabled || (sessionStorage.getItem("seva_voice_output_enabled") === "true");
+      if (currentVoiceEnabled) {
+        setTimeout(() => {
+          handlePlaySpeech(botMsg.id, botMsg.text);
+        }, 300);
+      }
     } catch (err: any) {
       console.error(err);
       setErrorMsg(err.message || "Something went wrong. Please check your API key / secrets and try again.");
     } finally {
       setIsLoading(false);
     }
-  };
-
-  // Text to Speech
-  const handleToggleSpeak = (msgId: string, textToSpeak: string) => {
-    if (!window.speechSynthesis) {
-      alert("Text-to-speech is not supported in your browser.");
-      return;
-    }
-
-    if (speakingMsgId === msgId) {
-      window.speechSynthesis.cancel();
-      setSpeakingMsgId(null);
-      return;
-    }
-
-    window.speechSynthesis.cancel(); // Stop any ongoing speech first
-
-    // Clean markdown bold symbols or bullets for smoother pronunciation
-    const cleanText = textToSpeak
-      .replace(/\*\*/g, "")
-      .replace(/\*/g, "")
-      .replace(/-\s/g, "")
-      .replace(/🙏/g, "Namaste");
-
-    const utterance = new SpeechSynthesisUtterance(cleanText);
-
-    // Auto-detect Hindi vs English voice if possible
-    const isHindi = /[\u0900-\u097F]/.test(textToSpeak);
-    utterance.lang = isHindi ? "hi-IN" : "en-IN";
-
-    utterance.onend = () => {
-      setSpeakingMsgId(null);
-    };
-
-    utterance.onerror = () => {
-      setSpeakingMsgId(null);
-    };
-
-    setSpeakingMsgId(msgId);
-    window.speechSynthesis.speak(utterance);
   };
 
   // Device Sharing & Clipboard fallback
@@ -265,7 +413,7 @@ export default function ChatInterface({ initialPrompt, onClearPrompt, language =
       .trim();
 
     const shareData = {
-      title: "Citizen Seva AI - Service Information",
+      title: "Citizen Seva Assistant - Service Information",
       text: cleanText,
       url: window.location.href
     };
@@ -325,26 +473,34 @@ export default function ChatInterface({ initialPrompt, onClearPrompt, language =
     recognition.continuous = false;
     recognition.interimResults = false;
     
-    // Auto detect language preference, English/Hindi mixed
-    recognition.lang = language === "hi" ? "hi-IN" : "en-IN"; 
+    // Support the selected language for transcription
+    recognition.lang = language === "hi" ? "hi-IN" : language === "mr" ? "mr-IN" : "en-IN"; 
 
     recognition.onstart = () => {
       setIsListening(true);
+      // Cancel active speech output when user begins speaking to avoid echoing
+      if (window.speechSynthesis) {
+        window.speechSynthesis.cancel();
+      }
+      setSpeechState({ msgId: null, status: "idle" });
     };
 
     recognition.onresult = (event: any) => {
       const speechToTextResult = event.results[0][0].transcript;
-      setInputText(speechToTextResult);
+      if (speechToTextResult.trim()) {
+        // Automatically submit user query as a voice query
+        handleSendMessage(speechToTextResult, true);
+      }
       setIsListening(false);
     };
 
     recognition.onerror = (event: any) => {
-      console.error("Speech Recognition Error:", event.error);
       if (event.error === "no-speech" || event.error === "aborted") {
-        // Silently ignore transient speech-less or user-aborted inputs
+        console.warn("Speech Recognition Info:", event.error);
         setIsListening(false);
         return;
       }
+      console.error("Speech Recognition Error:", event.error);
       if (event.error === "not-allowed") {
         setMicError("Microphone access was denied or is blocked by iframe constraints. Please click the icon in your address bar to allow microphone access, or open the application in a new tab.");
       } else {
@@ -363,14 +519,14 @@ export default function ChatInterface({ initialPrompt, onClearPrompt, language =
 
   const handleFormSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    handleSendMessage(inputText);
+    handleSendMessage(inputText, false);
   };
 
   const handleResetChat = () => {
     if (window.speechSynthesis) {
       window.speechSynthesis.cancel();
     }
-    setSpeakingMsgId(null);
+    setSpeechState({ msgId: null, status: "idle" });
     setMicError(null);
     setShowNewMessagesBtn(false);
     setMessages([
@@ -571,6 +727,30 @@ export default function ChatInterface({ initialPrompt, onClearPrompt, language =
           </select>
         </div>
 
+        {/* Manual Voice Mode toggler */}
+        <button
+          id="toggle-voice-btn"
+          onClick={handleToggleVoiceOutput}
+          className={`p-1.5 rounded-lg transition-all text-xs flex items-center gap-1 cursor-pointer font-medium min-h-[44px] px-2.5 ${
+            isVoiceOutputEnabled
+              ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 border border-emerald-200/50 dark:border-emerald-800/50"
+              : "hover:bg-slate-200/70 dark:hover:bg-slate-800 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 border border-transparent"
+          }`}
+          title={isVoiceOutputEnabled ? "Mute Voice Output" : "Enable Voice Output"}
+        >
+          {isVoiceOutputEnabled ? (
+            <>
+              <Volume2 className="w-3.5 h-3.5 animate-pulse text-emerald-600 dark:text-emerald-400" />
+              <span className="hidden sm:inline">{language === "hi" ? "आवाज: ऑन" : language === "mr" ? "आवाज: ऑन" : "Voice: ON"}</span>
+            </>
+          ) : (
+            <>
+              <VolumeX className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">{language === "hi" ? "आवाज: ऑफ" : language === "mr" ? "आवाज: ऑफ" : "Voice: OFF"}</span>
+            </>
+          )}
+        </button>
+
         <button
           id="reset-chat-btn"
           onClick={handleResetChat}
@@ -590,7 +770,7 @@ export default function ChatInterface({ initialPrompt, onClearPrompt, language =
         >
           {messages.map((msg, index) => {
             const isBot = msg.sender === "bot";
-            const isSpeaking = speakingMsgId === msg.id;
+            const isSpeaking = speechState.msgId === msg.id;
             const isLast = index === messages.length - 1;
             return (
               <div
@@ -625,18 +805,59 @@ export default function ChatInterface({ initialPrompt, onClearPrompt, language =
                     </span>
                     {isBot && (
                       <div className="flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => handleToggleSpeak(msg.id, msg.text)}
-                          className={`p-2 rounded-full transition-colors cursor-pointer min-h-[44px] min-w-[44px] flex items-center justify-center ${
-                            isSpeaking
-                              ? "bg-red-50 dark:bg-red-950/50 text-red-600 dark:text-red-400"
-                              : "text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-600 dark:hover:text-slate-200"
-                          }`}
-                          title={isSpeaking ? "Stop Speaking (Mute)" : "Speak text aloud"}
-                        >
-                          {isSpeaking ? <VolumeX className="w-4 h-4 animate-pulse" /> : <Volume2 className="w-4 h-4" />}
-                        </button>
+                        {isSpeaking ? (
+                          <div className="flex items-center gap-0.5 bg-emerald-50 dark:bg-slate-800 border border-emerald-100 dark:border-slate-700/80 rounded-full px-1.5 py-0.5 shadow-3xs animate-pulse shrink-0">
+                            {/* Replay */}
+                            <button
+                              type="button"
+                              onClick={() => handlePlaySpeech(msg.id, msg.text)}
+                              className="p-1 hover:bg-emerald-100 dark:hover:bg-slate-700 rounded-full text-emerald-700 dark:text-emerald-400 cursor-pointer min-h-[28px] min-w-[28px] flex items-center justify-center"
+                              title={language === "hi" ? "फिर से चलाएं" : language === "mr" ? "पुन्हा ऐका" : "Replay"}
+                            >
+                              <RotateCcw className="w-3 h-3" />
+                            </button>
+
+                            {/* Pause / Resume */}
+                            {speechState.status === "playing" ? (
+                              <button
+                                type="button"
+                                onClick={handlePauseSpeech}
+                                className="p-1 hover:bg-emerald-100 dark:hover:bg-slate-700 rounded-full text-emerald-700 dark:text-emerald-400 cursor-pointer min-h-[28px] min-w-[28px] flex items-center justify-center"
+                                title={language === "hi" ? "रोकें" : language === "mr" ? "थांबवा" : "Pause"}
+                              >
+                                <Pause className="w-3.5 h-3.5" />
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={handleResumeSpeech}
+                                className="p-1 hover:bg-emerald-100 dark:hover:bg-slate-700 rounded-full text-emerald-700 dark:text-emerald-400 cursor-pointer min-h-[28px] min-w-[28px] flex items-center justify-center"
+                                title={language === "hi" ? "जारी रखें" : language === "mr" ? "सुरू करा" : "Resume"}
+                              >
+                                <Play className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+
+                            {/* Stop */}
+                            <button
+                              type="button"
+                              onClick={handleStopSpeech}
+                              className="p-1 hover:bg-red-100 dark:hover:bg-red-950/45 rounded-full text-red-600 dark:text-red-400 cursor-pointer min-h-[28px] min-w-[28px] flex items-center justify-center"
+                              title={language === "hi" ? "बंद करें" : language === "mr" ? "बंद करा" : "Stop"}
+                            >
+                              <Square className="w-3 h-3" />
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => handlePlaySpeech(msg.id, msg.text)}
+                            className="p-2 rounded-full transition-colors cursor-pointer text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-600 dark:hover:text-slate-200 min-h-[44px] min-w-[44px] flex items-center justify-center"
+                            title={language === "hi" ? "विवरण सुनें" : language === "mr" ? "तपशील ऐका" : "Speak text aloud"}
+                          >
+                            <Volume2 className="w-4 h-4" />
+                          </button>
+                        )}
 
                         <button
                           type="button"

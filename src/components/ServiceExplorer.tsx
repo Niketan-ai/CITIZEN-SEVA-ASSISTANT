@@ -7,7 +7,7 @@ import { getPortalForServiceAndState, STATE_OPTIONS } from "../utils/portalResol
 
 interface ServiceExplorerProps {
   onSelectService: (serviceName: string) => void;
-  language?: "en" | "hi";
+  language?: "en" | "hi" | "mr";
 }
 
 export default function ServiceExplorer({ onSelectService, language = "en" }: ServiceExplorerProps) {
@@ -127,10 +127,12 @@ export default function ServiceExplorer({ onSelectService, language = "en" }: Se
     // Construct friendly spoken text
     const spokenText = language === "hi"
       ? `सेवा का नाम: ${activeService.name}। उद्देश्य: ${activeService.purpose}। आवश्यक दस्तावेज़ हैं: ${activeService.documents.join(", ")}। अधिक जानकारी के लिए राज्य पोर्टल देखें।`
+      : language === "mr"
+      ? `सेवेचे नाव: ${activeService.name}। उद्देश: ${activeService.purpose}। आवश्यक कागदपत्रे आहेत: ${activeService.documents.join(", ")}। अधिक माहितीसाठी राज्य पोर्टलचा वापर करा।`
       : `Service Title: ${activeService.name}. ${activeService.purpose}. Required documents are: ${activeService.documents.join(", ")}. Please consult the regional portal for state-specific rules.`;
     
     const utterance = new SpeechSynthesisUtterance(spokenText);
-    utterance.lang = language === "hi" ? "hi-IN" : "en-IN";
+    utterance.lang = language === "hi" ? "hi-IN" : language === "mr" ? "mr-IN" : "en-IN";
     utterance.onend = () => setIsSpeaking(false);
     utterance.onerror = () => setIsSpeaking(false);
 

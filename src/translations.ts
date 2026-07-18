@@ -215,6 +215,110 @@ export const TRANSLATIONS = {
     karnataka: "कर्नाटक",
     bihar: "बिहार",
     rajasthan: "राजस्थान"
+  },
+  mr: {
+    // Header & Tabs
+    appTitle: "सिटीझन सेवा असिस्टंट",
+    appSubtitle: "राष्ट्रीय ई-गव्हर्नन्स माहिती पोर्टल",
+    tabExplorer: "सेवा शोधा",
+    tabExplorerShort: "सेवा",
+    tabChat: "सेवा असिस्टंटला विचारा",
+    tabChatShort: "विचारा",
+    tabTracker: "ट्रॅकर आणि इतिहास",
+    tabTrackerShort: "ट्रॅकर",
+    officialPortalLabel: "india.gov.in",
+
+    // Banner
+    bannerTag: "अधिकृत ज्ञान मार्गदर्शक",
+    bannerTitle: "भारतीय शासकीय सेवा, सोप्या भाषेत.",
+    bannerDesc: "राष्ट्रीय आणि राज्य ई-गव्हर्नन्स सेवांसाठी आवश्यक कागदपत्रे, शुल्क आणि थेट लिंक पहा. आमच्या एआय असिस्टंटला इंग्रजी, हिंदी किंवा मराठीत विचारा आणि त्वरित अचूक उत्तरे मिळवा.",
+    bannerPromoBtn: "तुमच्याकडे अर्ज आयडी आहे का? ट्रॅकर स्थिती तपासा",
+
+    // Disclaimers & Notices
+    disclaimerTitle: "सेवा अस्वीकरण आणि राष्ट्रीय पोर्टल:",
+    disclaimerDesc: "सिटीझन सेवा असिस्टंट विविध अधिकृत राज्य आणि राष्ट्रीय प्लॅटफॉर्मवरून माहिती संकलित करतो. कागदपत्रे, अर्ज शुल्क, आणि प्रक्रिया वेळ वेगवेगळ्या राज्यांमध्ये भिन्न असू शकते. अंतिम माहितीसाठी नेहमी संबंधित अधिकृत पोर्टलचा वापर करा.",
+    importantNoticeTitle: "महत्त्वाची राज्यनिहाय सूचना:",
+    importantNoticeDesc: "आवश्यक कागदपत्रे, शुल्क आणि प्रक्रिया वेळ विविध भारतीय राज्यांमध्ये भिन्न असू शकते. स्थानिक पडताळणीसाठी तुमच्या राज्याच्या अधिकृत पोर्टलचा वापर करा.",
+    liveApiSyncTitle: "लाइव एपीआई डिस्पॅच सिंक माहिती:",
+    liveApiSyncDesc: "हा सिम्युलेटेड ट्रॅकर रिअल-टाइम ई-डिस्ट्रिक्ट वर्कफ्लो दाखवतो.",
+
+    // Footer
+    footerCopyright: "© 2026 सिटीझन सेवा असिस्टंट. नागरिकांच्या सुलभतेसाठी डिझाइन केलेले.",
+    footerNationalPortal: "भारताचे राष्ट्रीय पोर्टल",
+
+    // Service Explorer UI
+    searchPlaceholder: "सेवा शोधा (उदा. जन्म दाखला, पेन्शन)...",
+    allServices: "सर्व सेवा",
+    certificates: "प्रमाणपत्रे आणि परवाने",
+    welfare: "सामाजिक कल्याण",
+    schemes: "राष्ट्रीय योजना",
+    noServicesFound: "तुमच्या शोधाशी जुळणारी कोणतीही सेवा आढळली नाही.",
+    resetSearch: "इतर कीवर्डसह शोधा किंवा फिल्टर रीसेट करा",
+    verifiedInfo: "सत्यापित माहिती",
+    requiredDocs: "आवश्यक कागदपत्रे",
+    appProcedure: "अर्ज प्रक्रिया",
+    officialPortalText: "अधिकृत पोर्टल:",
+    goToPortal: "india.gov.in वर जा",
+    speakDetails: "तपशील ऐका",
+    stopListening: "ऐकणे थांबवा",
+    toastConsulting: "{serviceName} च्या मार्गदर्शक तत्त्वांचा शोध घेतला जात आहे",
+
+    // Chat Interface UI
+    chatHeaderTitle: "सिटीझन सेवा असिस्टंट",
+    chatHeaderSubtitle: "मराठी सहायता सक्रिय",
+    chatResetBtn: "रिसेट करा",
+    chatConsultingMessage: "शासकीय मार्गदर्शक तत्त्वांचा शोध घेतला जात आहे...",
+    chatInputPlaceholder: "सिटीझन सेवा असिस्टंटला विचारा (मराठी, English किंवा हिंदी)...",
+    chatInputListening: "ऐकत आहे... आता बोला!",
+    chatSendBtn: "पाठवा",
+    chatMicTitleStop: "ऐकणे थांबवा",
+    chatMicTitleStart: "आवाज वापरून प्रश्न विचारा",
+    chatMicErrorTitle: "मायक्रोफोन परवानगी सूचना",
+    chatShareBtnTitle: "ही माहिती शेअर करा",
+    chatShareSuccessToast: "सेवा तपशील यशस्वीरित्या शेअर केले!",
+    chatShareCopiedToast: "सेवा माहिती क्लिपबोर्डवर कॉपी केली!",
+    chatWelcomeMessage: "नमस्ते! मी तुमचा सिटीझन सेवा असिस्टंट साथी आहे. मी भारतीय शासकीय सेवांसाठी आवश्यकता, कागदपत्रे आणि अर्जाचे टप्पे समजून घेण्यात मदत करू शकतो.\n\n**मला असे प्रश्न विचारा:**\n* \"उत्पन्नाचा दाखला कसा काढायचा?\"\n* \"जन्म दाखल्यासाठी कोणती कागदपत्रे लागतात?\"\n* \"What is the scholarship registration process?\"\n\nतुम्ही इंग्रजी, हिंदी किंवा मराठीत विचारू शकता! मायक्रोफोन बटण वापरून बोला किंवा उत्तर ऐकण्यासाठी 'तपशील ऐका' बटणावर क्लिक करा.",
+
+    // Tracker UI
+    trackTitle: "अर्जाची स्थिती ट्रॅक करा",
+    trackSearchPlaceholder: "आयडी किंवा मोबाईल नंबर टाका...",
+    trackSearchBtn: "शोधा",
+    activeTracks: "सक्रिय ट्रॅक",
+    registerNew: "नवीन नोंदणी करा",
+    registerFormTitle: "त्वरित अर्ज नोंदणी",
+    applicantNameLabel: "आवेदकाचे नाव",
+    mobileNumberLabel: "नोंदणीकृत मोबाईल नंबर",
+    serviceTypeLabel: "सेवेचा प्रकार",
+    stateRegionLabel: "राज्य / केंद्रशासित प्रदेश",
+    cancelBtn: "रद्द करा",
+    submitIndexBtn: "अर्ज सादर करा",
+    historyLogsTitle: "इतिहास रेकॉर्ड आणि लॉग",
+    clearLogsBtn: "साफ करा",
+    noHistoryLogs: "कोणताही इतिहास आढळला नाही.",
+    interactiveTrackerTag: "इंटरएक्टिव्ह लाइव्ह ट्रॅकर",
+    referenceNumLabel: "संदर्भ क्रमांक",
+    stateVerificationSteps: "राज्य ई-डिस्ट्रिक्ट पडताळणी टप्पे",
+    currentStatusLabel: "सध्याची स्थिती:",
+    simulateBtn: "पुढील टप्प्याचे अनुकरण करा",
+    noActiveTrackerTitle: "कोणताही सक्रिय ट्रॅकर निवडला नाही",
+    noActiveTrackerDesc: "पडताळणी सुरू करण्यासाठी डावीकडील सक्रिय यादीतून निवडा किंवा नवीन नोंदणी करा!",
+    toastEnterApplicant: "कृपया आवेदकाचे नाव प्रविष्ट करा.",
+    toastRegSuccess: "अर्ज यशस्वीरित्या नोंदवला! संदर्भ आयडी: {trackingNum}",
+    toastStatusFinal: "हा अर्ज आधीच अंतिम टप्प्यावर पोहोचला आहे.",
+    toastTrackProgressUpdated: "अर्ज प्रगती अद्यतनित केली!",
+    toastTrackRemoved: "ट्रॅकिंग रेकॉर्ड काढले.",
+    toastFoundRecord: "जुळणारा रेकॉर्ड सापडला",
+    toastNoRecordFound: "नोंदणीकृत आयडी सापडला नाही.",
+    toastHistoryCleared: "इतिहास साफ केला.",
+    toastThemeSwitched: "थीम यशस्वीरित्या बदलली",
+
+    // States list
+    delhi: "दिल्ली",
+    up: "उत्तर प्रदेश",
+    maharashtra: "महाराष्ट्र",
+    karnataka: "कर्नाटक",
+    bihar: "बिहार",
+    rajasthan: "राजस्थान"
   }
 };
 
@@ -586,3 +690,6 @@ export const SERVICE_TRANSLATIONS: Record<string, Record<string, ServiceTranslat
     }
   }
 };
+
+(SERVICE_TRANSLATIONS as any).mr = SERVICE_TRANSLATIONS.hi;
+

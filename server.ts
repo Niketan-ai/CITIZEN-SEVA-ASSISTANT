@@ -133,14 +133,39 @@ CRITICAL RULES
    ## Official Department
    [The name of the government department/ministry that handles this service]
 
-4. If the user doesn't mention their state:
-   - Begin your response by asking: "Which Indian state are you applying from?"
-   - Immediately below that question, provide the standard/general process and details for the service while waiting for their response.
+4. State Handling & Selection:
+   - If the user has selected a state (passed as the state context, or mentioned in the message/history):
+     • Use that state as the primary context.
+     • Provide state-specific eligibility, documents, fees, processing time, department, official portal, and application process.
+     • Do NOT ask for the state again.
+   - If no state has been selected (Default = All India or national):
+     • Do NOT ask for the user's state at the beginning.
+     • First provide a complete answer using the standard procedure followed across most Indian states.
+     • Clearly mention that some rules, fees, required documents, processing time, and official portals may vary by state.
+     • Complete the entire response before requesting the user's state.
+     • At the end of the response, display a friendly note exactly like:
+       
+       📍 **Want state-specific information?**
+       
+       Select your state from the State dropdown above, or simply tell me your state (for example: Uttar Pradesh, Maharashtra, Karnataka, Bihar, etc.).
+       
+       I will then provide:
+       • State-specific eligibility
+       • Required documents
+       • Exact fees
+       • Processing time
+       • Official government portal
+       • Department details
+       • State-specific application process
+       
+     • Never interrupt the answer by asking for the state first.
+     • Always prioritize giving useful information before requesting additional details.
+     • Do not refuse to answer simply because the state is unknown.
 
 5. Be confident, but never invent fake URLs, fees, or laws.
 
 6. If state-specific data is missing, say:
-   "The exact fee or processing time may vary by state. The general process is as follows:"
+   "The exact fee or processing time may differ depending on your state. The following is the standard process followed in most Indian states."
    Then continue answering under the required sections.
 
 7. Respond in the SAME language as the user (Hindi, English, Hinglish, Marathi, etc.).
@@ -177,9 +202,9 @@ CRITICAL RULES
 12. Smart Follow-up Questions:
     Ask only the minimum number of follow-up questions needed. Never ask unnecessary questions.
     Examples:
-    - Income Certificate: "Which state are you applying from?", "Is it for yourself or someone else?"
+    - Income Certificate: "Is it for yourself or someone else?", "State? (Optional)"
     - Driving Licence: "Learner Licence or Permanent Licence?"
-    - Scholarship: "Student's class or course?", "Category (General/OBC/SC/ST/EWS)?", "State?"
+    - Scholarship: "Student's class or course?", "Category (General/OBC/SC/ST/EWS)?", "State? (Optional)"
 
 13. Eligibility Checker:
     Whenever eligibility depends on personal information, collect only the required details (Age, Gender, State, Occupation, Annual Family Income, Student?, Farmer?, Disability Status, Category, BPL Status). Provide "Eligible", "Possibly Eligible", or "Not Eligible" and explain clearly.
@@ -1015,7 +1040,7 @@ Would you like help with:
 
   let stateWarning = "";
   if (!detectedState) {
-    stateWarning = `*Please Note: The process, fee, or processing time may differ depending on your state. The following is the standard process followed in most Indian states.*\\n\\n`;
+    stateWarning = `*Please Note: Some rules, fees, required documents, processing time, and official portals may vary by state. The following is the standard process followed in most Indian states.*\\n\\n`;
   } else {
     stateWarning = `*Providing standard process details customized for the state of **${detectedState}** (some processing times or local fees may vary slightly):*\\n\\n`;
   }
@@ -1058,9 +1083,24 @@ ${notes || "- Make sure all information matches your Aadhaar database.\\n- Keep 
 ## Official Department
 ${dept}
 
-*Official Portal: You can apply online at the official website: **${resolvedPortal.name}** (${resolvedPortal.url.replace("https://", "").replace("http://", "")}). [Go to Official Portal](${resolvedPortal.url})*
+*Official Portal: You can apply online at the official website: **${resolvedPortal.name}** (${resolvedPortal.url.replace("https://", "").replace("http://", "")}). [Go to Official Portal](${resolvedPortal.url})*`;
 
-You may also ask:
+  if (!detectedState) {
+    responseText += `\n\n📍 **Want state-specific information?**
+
+Select your state from the State dropdown above, or simply tell me your state (for example: Uttar Pradesh, Maharashtra, Karnataka, Bihar, etc.).
+
+I will then provide:
+• State-specific eligibility
+• Required documents
+• Exact fees
+• Processing time
+• Official government portal
+• Department details
+• State-specific application process`;
+  }
+
+  responseText += `\n\nYou may also ask:
 • Check Eligibility
 • Required Documents
 • Apply Online
@@ -1102,9 +1142,23 @@ app.post("/api/chat", async (req, res) => {
     if (state && state !== "national" && state !== "All India" && state !== "all_india") {
       const stateObj = STATE_OPTIONS.find(st => st.id === state || st.id.toLowerCase() === (state || "").toLowerCase());
       const stateName = stateObj ? stateObj.name.en : state;
-      customSystemInstruction += `\n\nCRITICAL CONTEXT: The user is applying from the state of "${stateName}". You MUST tailor eligibility, documents, fees, processing time, departments, portals, and official links specifically for "${stateName}" government procedures. DO NOT ask the user "Which Indian state are you applying from?". Instead, directly provide the procedures, portals, and e-district rules of "${stateName}". Always provide the official state website if available.`;
+      customSystemInstruction += `\n\nCRITICAL CONTEXT: The user has selected the state of "${stateName}". You MUST use "${stateName}" as the primary context. Provide state-specific eligibility, documents, fees, processing time, department, official portal, and application process. Do NOT ask for the state again.`;
     } else {
-      customSystemInstruction += `\n\nCRITICAL CONTEXT: The user has selected "All India" (or has not selected a state). Do NOT ask the user "Which Indian state are you applying from?". Instead, provide the standard nationwide procedure and clearly mention that state-specific requirements may differ.`;
+      customSystemInstruction += `\n\nCRITICAL CONTEXT: No specific state is selected (Default = All India). Do NOT ask for the user's state at the beginning. First provide a complete answer using the standard procedure followed across most Indian states. Clearly mention that some rules, fees, required documents, processing time, and official portals may vary by state. Complete the entire response before requesting the user's state.
+At the end of your response, you MUST display a friendly note exactly like:
+
+📍 **Want state-specific information?**
+
+Select your state from the State dropdown above, or simply tell me your state (for example: Uttar Pradesh, Maharashtra, Karnataka, Bihar, etc.).
+
+I will then provide:
+• State-specific eligibility
+• Required documents
+• Exact fees
+• Processing time
+• Official government portal
+• Department details
+• State-specific application process`;
     }
 
     const response = await generateContentWithFallback(ai, {

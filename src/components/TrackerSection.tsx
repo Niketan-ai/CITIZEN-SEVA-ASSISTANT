@@ -6,7 +6,7 @@ import { motion, AnimatePresence } from "motion/react";
 
 interface TrackerSectionProps {
   onNotify: (text: string, type: "success" | "info" | "warning") => void;
-  language?: "en" | "hi";
+  language?: "en" | "hi" | "mr";
 }
 
 export default function TrackerSection({ onNotify, language = "en" }: TrackerSectionProps) {
@@ -25,11 +25,23 @@ export default function TrackerSection({ onNotify, language = "en" }: TrackerSec
       if (enName === "Ayushman Bharat" || enName === "Ayushman Bharat Golden Card") return "आयुष्मान भारत";
       if (enName === "PM Kisan" || enName === "PM Kisan Samman Nidhi") return "पीएम किसान";
     }
+    if (language === "mr") {
+      if (enName === "Income Certificate") return "उत्पन्नाचा दाखला";
+      if (enName === "Birth Certificate") return "जन्म दाखला";
+      if (enName === "Death Certificate") return "मृत्यू दाखला";
+      if (enName === "Caste Certificate") return "जातीचा दाखला";
+      if (enName === "Domicile Certificate") return "डोमिसाइल प्रमाणपत्र";
+      if (enName === "Ration Card") return "रेशन कार्ड";
+      if (enName === "Old Age Pension" || enName === "Old Age Pension Card") return "वृद्धापकाळ पेन्शन";
+      if (enName === "Scholarship") return "शिष्यवृत्ती (स्कॉलरशिप)";
+      if (enName === "Ayushman Bharat" || enName === "Ayushman Bharat Golden Card") return "आयुष्मान भारत";
+      if (enName === "PM Kisan" || enName === "PM Kisan Samman Nidhi") return "पीएम किसान";
+    }
     return enName;
   };
 
   const getLocalizedStateName = (enState: string) => {
-    if (language === "hi") {
+    if (language === "hi" || language === "mr") {
       if (enState === "Delhi") return "दिल्ली";
       if (enState === "Uttar Pradesh") return "उत्तर प्रदेश";
       if (enState === "Maharashtra") return "महाराष्ट्र";
@@ -55,6 +67,23 @@ export default function TrackerSection({ onNotify, language = "en" }: TrackerSec
         "Institute Level Verification": "संस्थान स्तर का सत्यापन",
         "State Board Verification": "राज्य बोर्ड सत्यापन",
         "Fund Disbursement": "धन संवितरण"
+      };
+      return mapping[title] || title;
+    }
+    if (language === "mr") {
+      const mapping: Record<string, string> = {
+        "Application Submitted": "अर्ज सादर केला",
+        "Document Verification": "कागदपत्र पडताळणी",
+        "Local SDM Verification": "स्थानिक एसडीएम पडताळणी",
+        "Certificate Approved & Issued": "प्रमाणपत्र मंजूर आणि जारी केले",
+        "Application Received": "अर्ज प्राप्त झाला",
+        "Parents Aadhaar Verification": "पालक आधार पडताळणी",
+        "Municipal Registrar Check": "नगर नोंदणी अधिकारी तपासणी",
+        "Certificate Dispatch": "प्रमाणपत्र वितरण",
+        "Online Registration Completed": "ऑनलाइन नोंदणी पूर्ण",
+        "Institute Level Verification": "संस्था पातळी पडताळणी",
+        "State Board Verification": "राज्य मंडळ पडताळणी",
+        "Fund Disbursement": "निधी वितरण"
       };
       return mapping[title] || title;
     }

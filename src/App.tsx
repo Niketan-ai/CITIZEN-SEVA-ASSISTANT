@@ -10,8 +10,8 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<"explorer" | "chat" | "tracker">("chat");
   const [selectedServicePrompt, setSelectedServicePrompt] = useState<string | null>(null);
   
-  // Bilingual state ("en" | "hi")
-  const [language, setLanguage] = useState<"en" | "hi">("en");
+  // Multilingual state ("en" | "hi" | "mr")
+  const [language, setLanguage] = useState<"en" | "hi" | "mr">("en");
   const t = TRANSLATIONS[language];
 
   // Dark Theme state
@@ -117,20 +117,25 @@ export default function App() {
               <button
                 id="language-switcher-btn-mobile"
                 onClick={() => {
-                  const nextLang = language === "en" ? "hi" : "en";
+                  let nextLang: "en" | "hi" | "mr" = "en";
+                  if (language === "en") nextLang = "hi";
+                  else if (language === "hi") nextLang = "mr";
+                  else nextLang = "en";
                   setLanguage(nextLang);
                   showNotification(
                     nextLang === "hi" 
                       ? "भाषा बदलकर हिंदी कर दी गई है।" 
+                      : nextLang === "mr"
+                      ? "भाषा बदलून मराठी करण्यात आली आहे."
                       : "Interface language switched to English.",
                     "success"
                   );
                 }}
                 className="flex items-center justify-center gap-1 h-11 px-2.5 text-xs font-bold border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:text-emerald-700 dark:hover:text-emerald-400 transition-colors rounded-xl cursor-pointer"
-                title={language === "en" ? "हिन्दी में बदलें" : "Switch to English"}
+                title={language === "en" ? "हिन्दी में बदलें" : language === "hi" ? "मराठीत बदला" : "Switch to English"}
               >
                 <Languages className="w-4 h-4" />
-                <span>{language === "en" ? "हिन्दी" : "Eng"}</span>
+                <span>{language === "en" ? "हिन्दी" : language === "hi" ? "मराठी" : "Eng"}</span>
               </button>
 
               <button
@@ -198,24 +203,29 @@ export default function App() {
             
 
 
-            {/* Highly accessible bilingual switcher */}
+            {/* Highly accessible multilingual switcher */}
             <button
               id="language-switcher-btn"
               onClick={() => {
-                const nextLang = language === "en" ? "hi" : "en";
+                let nextLang: "en" | "hi" | "mr" = "en";
+                if (language === "en") nextLang = "hi";
+                else if (language === "hi") nextLang = "mr";
+                else nextLang = "en";
                 setLanguage(nextLang);
                 showNotification(
                   nextLang === "hi" 
                     ? "भाषा बदलकर हिंदी कर दी गई है।" 
+                    : nextLang === "mr"
+                    ? "भाषा बदलून मराठी करण्यात आली आहे."
                     : "Interface language switched to English.",
                   "success"
                 );
               }}
               className="flex items-center gap-1 px-2.5 py-2 text-xs font-bold border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:text-emerald-700 dark:hover:text-emerald-400 transition-colors rounded-xl cursor-pointer"
-              title={language === "en" ? "हिन्दी में बदलें" : "Switch to English"}
+              title={language === "en" ? "हिन्दी में बदलें" : language === "hi" ? "मराठीत बदला" : "Switch to English"}
             >
               <Languages className="w-3.5 h-3.5" />
-              <span>{language === "en" ? "हिन्दी" : "Eng"}</span>
+              <span>{language === "en" ? "हिन्दी" : language === "hi" ? "मराठी" : "Eng"}</span>
             </button>
 
             {/* Theme toggle switch */}
